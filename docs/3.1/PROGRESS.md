@@ -1,0 +1,11 @@
+# XPENG Analytics 3.1.0-beta.1 · staging
+
+15 dezembro 2026. Branch codex/3.1-driving-story no checkout technical-audit. Produção confirmada por git ls-remote 5338f7908e91da98e60f76270de41e6f1f2b3123 (3.0.5). Staging 7a49d2c RC8 é antecessor. Nenhuma branch 3.1 encontrada. Alterações locais antigas em xpeng-local-insights preservadas.
+
+1. Base sincronizada localmente, workflow de staging restaurado da RC8 (Drive vazio, CSP, storageKey). Ver docs/STAGING.md. Publicar apenas no repositório de staging após validação.
+2. Em curso — medir reabertura e reconstrução com cópias isoladas em tmp/story31 e sintéticos de 365/730/1095/1825 dias. Manter verificação de todos os blocos.
+3. Rever o backlog 05–16 em docs/design/BACKLOG_3.1.md nos dois modos. RC2 já corrigiu unidades e sentido, RC8 distingue dias estacionários. Auditoria técnica em docs/audit, P0 e P1 tratados na série RC3–8 e 3.0.x com limites de WebKit e OAuth real. P2 de erro ZIP, integridade e token e P3 de validação a conferir.
+4–6. Motor derivado do snapshot local sem migração, descobertas, recordes, retrospetivas, qualidade e novidades. Usar controlos comuns e uma entrada no resumo.
+7–8. Suites existentes, novas provas sintéticas e galeria, comparação, notas, publicação e confirmação online. Produção excluída.
+
+Próxima ação — comparar custos de leitura e hashes na 3.0.5. Não versionar tmp nem dados privados.
