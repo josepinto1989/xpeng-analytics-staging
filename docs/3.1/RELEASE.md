@@ -1,8 +1,16 @@
-# XPENG Analytics 3.1.0-beta.2 · Your Driving Story
+# XPENG Analytics 3.1.0-beta.3 · Your Driving Story
 
 [Experimentar no staging](https://josepinto1989.github.io/xpeng-analytics-staging/) · [Galeria](GALLERY.md) · [Testes e desempenho](VALIDATION.md)
 
 Esta beta parte da versão 3.0.6. Abre uma **cópia** do histórico. O Google Drive está desativado e não é necessária migração manual. A aplicação calcula as novas análises localmente. Não foram instalados serviços de análise de utilização.
+
+## Beta 3
+
+- **Todo o histórico** junta os anos disponíveis na mesma retrospetiva. O período entre a primeira e a última leitura pode ter lacunas. A contagem indica quantos dias tiveram observações. A exportação mostra apenas os anos e a indicação de cobertura.
+- **Recordes pessoais → Conquistas pessoais** apresenta distância, viagens, uma volta ao equador (40 075 km), regeneração e um ano de histórico. Os marcos usam registos válidos e mostram quando o total observado atingiu o objetivo. Um ano de histórico mede o tempo entre leituras, não a data de compra. A conquista de 1 000 € de poupança estimada depende da cobertura e dos preços em euros. A data dessa estimativa corresponde ao fim do período.
+- **Neste dia** aparece na Visão geral quando há viagens ou cargas do mesmo dia e mês em anos anteriores. Escolhe Outra história para percorrer as recordações disponíveis. Em dias sem correspondência mantém-se a descoberta habitual. No resumo mensal, a comparação com o mesmo mês do ano anterior exige dois meses fechados e observações de condução ou imobilidade em todos os dias.
+
+[Plano para o lançamento](ROADMAP.md)
 
 ## Beta 2
 
@@ -13,7 +21,7 @@ Esta beta parte da versão 3.0.6. Abre uma **cópia** do histórico. O Google Dr
 
 ## Explorar
 
-Depois da importação, escolhe **Visão geral → Explorar**. O seletor abre o ano, o mês, os recordes ou a qualidade. O período da história é independente dos filtros do painel. Desliza ou toca nos lados para mudar de cartão. Toca no centro para reproduzir ou pausar. Com o teclado usa as setas, espaço, Home e End. Guardar cria um PNG vertical de 3240 × 4050 píxeis. A imagem contém o período e os valores apresentados. Não inclui datas exatas, localização, identificação, notas ou custos. Confere a imagem antes de a partilhares.
+Depois da importação, escolhe **Visão geral → Explorar**. O seletor abre o ano, o mês, todo o histórico, os recordes ou a qualidade. O período da história é independente dos filtros do painel. Desliza ou toca nos lados para mudar de cartão. Toca no centro para reproduzir ou pausar. Com o teclado usa as setas, espaço, Home e End. Guardar cria um PNG vertical de 3240 × 4050 píxeis. A imagem contém o período e os valores apresentados. Não inclui datas exatas, localização, identificação, notas ou custos. Confere a imagem antes de a partilhares.
 
 A história do dia usa os 30 dias que terminam na última observação e roda localmente. Podes pedir outra ou ocultá-la. As definições permitem voltar a ativá-la e rever as novidades.
 
@@ -27,8 +35,8 @@ A comparação mensal usa o mês civil anterior e distância por dia de conduç�
 2. Em caso de falha, usa a [recuperação de staging](https://josepinto1989.github.io/xpeng-analytics-staging/recovery.html) no mesmo perfil. Descarrega as versões atual e anterior para nomes diferentes. A página só lê a base de staging.
 3. Abre uma cópia num perfil separado, sem persistência automática. Verifica veículo, datas, leituras, viagens, carga, percursos, custos e XOS. Se houver um SHA-256 externo, compara-o. Um índice antigo pode ser reconstruído a partir dos blocos verificados. Uma falha de integridade exige outra cópia válida.
 4. Adiciona originais em falta apenas ao histórico do mesmo carro. Os RAW por si só não recuperam configurações manuais. Exporta para outro ficheiro, reabre e confirma os resultados antes de o adotares.
-5. Para reverter a aplicação, repõe apenas no staging a árvore validada de ad89beb por novo commit, incluindo o workflow de staging. Aguarda Quality e Pages e verifica a versão publicada. Não faças reset à origem, não uses a RC2 nem guardes pela 2.8.
+5. Para reverter a aplicação, repõe apenas no staging a árvore validada de 0ff8186 por novo commit, incluindo o workflow de staging. Aguarda Quality e Pages e verifica a versão publicada. Não faças reset à origem, não uses a RC2 nem guardes pela 2.8.
 
 ## English
 
-Beta 2 adds THB and AUD, editable fuel defaults, dated performance records and variant-specific manufacturer comparisons. Swipe between cards or tap the centre to play or pause. Save exports a 3240 × 4050 image. Open a copy of your history and choose **Overview → Explore** for annual and monthly stories, records and data quality. The date range is independent of dashboard filters. Settings restores the daily story and reopens release news. PNGs exclude locations, exact dates, identifiers and costs. No manual migration is required. Drive is disabled in staging. Keep your original files and use [read-only recovery](https://josepinto1989.github.io/xpeng-analytics-staging/recovery.html) in the same profile to download both copies before attempting recovery. Never clear shared site storage.
+Beta 3 adds Your Lifetime in Motion, Achievements under Personal records and On this day in Overview. Year-over-year comparisons are available for fully covered months. Beta 2 adds THB and AUD, editable fuel defaults, dated performance records and variant-specific manufacturer comparisons. Swipe between cards or tap the centre to play or pause. Save exports a 3240 × 4050 image. Open a copy of your history and choose **Overview → Explore** for annual and monthly stories, records and data quality. The date range is independent of dashboard filters. Settings restores the daily story and reopens release news. PNGs exclude locations, exact dates, identifiers and costs. No manual migration is required. Drive is disabled in staging. Keep your original files and use [read-only recovery](https://josepinto1989.github.io/xpeng-analytics-staging/recovery.html) in the same profile to download both copies before attempting recovery. Never clear shared site storage.

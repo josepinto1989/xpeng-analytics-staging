@@ -40,3 +40,5 @@ Roadmap em ROADMAP.md. Base 0ff8186 mais registo local 6f890f6. Próxima ação 
 
 ## Implementação beta 3
 Plano f411085. Acrescentados marcos datados em Recordes, Neste dia na faixa da Visão geral, comparação homóloga de meses completos e Todo o histórico com exportação. Nenhuma alteração ao formato ou ao Drive. Testes de cálculo passaram com ano bissexto, ausência de observações, lacunas, datas e unidades. Corrigidos o rótulo da data e a construção do cartão homólogo. Próximo passo — validar as capturas e publicar exclusivamente no staging.
+
+5358839 validado nos dois modos em Chromium, Firefox e WebKit. Evidências sintéticas em GALLERY.md e VALIDATION.md. Próxima ação — confirmar Quality, Pages e aplicação online.

@@ -21,3 +21,11 @@ Histórico sintético de 730 dias. Simples em português, tema claro, 360 × 800
 Exemplo sintético adicional com uma viagem e variante G6 configurada.
 
 ![Comparação com a referência XPENG](gallery/performance.png)
+
+## Beta 3 · Toda a história
+
+| Neste dia | Todo o histórico | Conquistas |
+|---|---|---|
+| ![Recordação](gallery/simple-overview.png) | ![Resumo integral](gallery/simple-lifetime.png) | ![Conquistas](gallery/simple-achievements.png) |
+
+[Histórico completo em modo Avançado](gallery/advanced-lifetime.png) · [Conquistas em modo Avançado](gallery/advanced-achievements.png)
