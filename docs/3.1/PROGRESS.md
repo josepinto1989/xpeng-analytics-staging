@@ -18,3 +18,6 @@ Base 42f3133. Leitura concorrente do índice e validação SHA do payload no Wor
 
 ## Integração 16/12
 Motor 1ed2f64. Ligação ao dashboard e matriz atualizada. UI de ano, mês, recordes, qualidade e novidades. Chromium 360/1366, Firefox e WebKit passaram o percurso sintético base. Correções de seletor PT, tipografia, ZIP, cobertura, curva e A/B. Adiada a preparação do índice de descobertas até o browser estar disponível. Ensaios de atualização locais 3.0.5 → beta → 3.0.5 passaram, incluindo SHA da cópia ativa, lembrete e importação incremental deduplicada. Corrigido P3-01 e tratamento do diálogo de identidade nos testes sintéticos. Suites JS e quatro Python passaram na primeira ronda. O Firefox precisou de execução fora da sandbox. Próxima ação — confirmar build final, galeria, limites e publicação no staging.
+
+## Candidato
+99511fa inclui a UI. Testes finais passaram em Chromium, Firefox e WebKit, suite web, Simple, Python, atualização e build restrita. Galeria e resultados em GALLERY.md, VALIDATION.md e RELEASE.md. Limitações aí identificadas. Sem análise de utilização instalada. Próxima ação — verificar a árvore pública, publicar o HEAD por avanço direto de staging/main desde 7a49d2c e confirmar Quality, Pages e a versão online. Usar git log para o commit de documentação.
