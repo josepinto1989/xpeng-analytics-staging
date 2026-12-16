@@ -34,3 +34,6 @@ O presente registo de confirmação é um commit local posterior à publicação
 Produção cc2e6fb (3.0.6) integrada por merge 0eab9fb, incluindo retenção dos ZIP e testes. THB e AUD, combustível 7 L/100 km, preço EUR 1,80, preferência por moeda, navegação por gestos, exportação 3240 × 4050 e recordes de desempenho com referências XPENG por versão. Passaram suite JS, Simple, Python, Chromium, Firefox e WebKit. Ensaio sintético G6 com reabertura THB verificou 6,53 s medidos e 6,7 s de referência. Próxima ação — publicar só no staging e verificar.
 
 Beta 2 publicada em 0ff8186, Quality 49768558190 e Pages 49768558267 concluídos com sucesso. Verificação online em Chromium isolado com histórico sintético e GPX confirmou versão 3.1.0-beta.2, resumo, qualidade, recuperação, preferências isoladas, ausência de OAuth e de pedidos externos. Produção reconfirmada em cc2e6fb. Próxima ação — aguardar avaliação, sem autorização para produção.
+
+## Beta 3 · Plano
+Roadmap em ROADMAP.md. Base 0ff8186 mais registo local 6f890f6. Próxima ação — implementar conquistas, Neste dia e retrospetiva integral. A revisão geral fica para depois da aprovação da beta 3. Sem alterações de produção ou OAuth.
