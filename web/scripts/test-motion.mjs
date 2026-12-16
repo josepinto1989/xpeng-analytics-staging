@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import {motionIndex,recap,previousMonth,savings} from "../src/motion.js";
+import {language,recordsFor,storyCards} from "../src/motion-story.js";
+import {shiftDay} from "../src/dashboard-metrics.js";
+
+const fmt=language("en","imperial");
+const empty=recap(motionIndex({}));
+assert.deepEqual(storyCards(empty,null,fmt),[]);
+const days=Array.from({length:60},(_,i)=>shiftDay("2024-01-01",i));
+const trips=days.map((date,i)=>({date,tripId:String(i),startedAtUtc:date+"T10:00:00Z",endedAtUtc:date+"T11:00:00Z",
+  distanceKm:50, durationMinutes:60, energyCoveragePct:100, energyObservedSeconds:3600, netEnergyKwh:9,energyUsedKwh:10,regeneratedKwh:1}));
+const journeys=trips.map(t=>({...t,journeyId:"j"+t.tripId,tripIds:[t.tripId],consumptionKwh100:18}));
+const charges=days.map((date,i)=>({date,chargeId:"c"+i,chargeType:"AC",odometerKm:i*50,startedAtUtc:date+"T12:00:00Z",endedAtUtc:date+"T14:00:00Z",
+  socStartPct:30,socEndPct:50,wallEnergyKwh:20,batteryEnergyKwh:18,durationMinutes:i===50?110:120,energyCoveragePct:100,maxPowerKw:11,avgPowerKw:10}));
+const daily=trips.map(t=>({date:t.date,distanceKm:50,drivingSeconds:3600,trips:1}));
+const data={daily,trips,journeys,charges,ownership:{activeTariffId:"a",tariffs:[{id:"a",name:"Free",currency:"EUR",pricePerKwh:0}]},
+ imports:[{sha256:"x",sourceStartUtc:days[0],sourceEndUtc:days[1]},{sha256:"x"},{sha256:"y",sourceStartUtc:days[1],sourceEndUtc:days[4]}]};
+const index=motionIndex(data), feb=recap(index,"2024-02");
+assert.equal(index.quality.duplicates,1);
+assert.equal(index.quality.overlaps,1);
+assert.equal(feb.distance,1450);
+assert.equal(feb.seconds,29*3600);
+assert.equal(feb.regen,29);
+assert.equal(feb.complete,true);
+assert.equal(previousMonth(index,feb).distance,1550);
+assert.equal(feb.records.fast.chargeId,"c50");
+assert.equal(feb.records.range.distance,50);
+assert.equal(savings(feb,6,2).amount,174);
+assert.equal(savings(feb,0,2),null);
+assert.equal(feb.costs.totals.get("EUR"),0);
+assert.ok(recordsFor(feb,fmt).find(c=>c.key==="efficient").value.endsWith("mi/kWh"));
+assert.ok(storyCards(feb,null,language("pt-PT","metric")).at(-1).summary);
+assert.equal(recap(index,"recent").dates.length,30);
+assert.equal(recap(index,"2024").complete,false);
+const without=(rows)=>rows.filter(r=>r.date!==days[42]);
+const missing={daily:without(daily),trips:without(trips),charges:without(charges),journeys:without(journeys)};
+const gap=motionIndex(missing);
+assert.equal(previousMonth(gap,recap(gap,"2024-02")),null);
+assert.deepEqual(gap.quality.gaps,[[days[42],days[42]]]);
+assert.ok(recap(motionIndex({...missing,quality:{stationaryDays:[days[42]]}}),"2024-02").complete);
+trips[0].netEnergyKwh=null;
+journeys[1].distanceKm=1;
+journeys[2].distanceKm=9999;
+journeys[3].consumptionKwh100=-1;
+charges[0].maxPowerKw=1200;
+const bad=recap(motionIndex(data));
+assert.equal(bad.net,null);
+assert.equal(bad.records.efficient.journeyId,"j4");
+assert.equal(bad.records.peak.maxPowerKw,11);
+assert.equal(bad.records.longest.distanceKm,50);
+console.log("Motion: periods, gaps, energy, range, pricing, outliers, units and export model passed");
