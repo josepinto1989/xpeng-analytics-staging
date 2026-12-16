@@ -45,3 +45,7 @@ Plano f411085. Acrescentados marcos datados em Recordes, Neste dia na faixa da V
 
 ## Beta 3 publicada
 Staging 09fcde8. GitHub Actions Quality 49796256200 e Pages 49796256280 concluídos com sucesso. HTTP 200 e 3.1.0-beta.3 confirmados online com dados sintéticos. Verificados Neste dia, resumo integral e conquistas, recuperação só de leitura, chaves isoladas e ausência de OAuth ou pedidos externos observados. Produção intocada. Próximo passo — aguardar aprovação da beta 3 antes da fase 2 do ROADMAP.md. O teste pessoal de Drive em produção é reservado para o fim.
+
+## Candidato 3.1.0-rc.1
+
+Beta 3 aprovada. Confirmada a base cc2e6fb. Corrigidos totais por moeda, energia incompleta e tarifas em branco. Adicionados detalhe da poupança e testes de reabertura e comparação. Validações locais em VALIDATION.md. Próximo passo — verificar Quality, Pages e o staging publicado.

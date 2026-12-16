@@ -16,3 +16,7 @@ Rever os cálculos de poupança, preços parciais, conversões, cobertura e os c
 Conferir novamente a integração da 3.0.6 e eventuais correções estáveis posteriores. Verificar a preservação das moedas ao importar, editar e reabrir históricos e a separação de ambientes. Preservar o procedimento de Google Drive e OAuth sem alterar o cliente ou as permissões.
 
 A publicação em produção depende de autorização expressa. O teste pessoal de Google Drive pelo proprietário em produção é o último passo.
+
+## Estado em 16/12/2026
+
+Beta 3 aprovada. Revisão do candidato 3.1.0-rc.1 concluída localmente sobre a base estável cc2e6fb. Publicação limitada ao staging. Continuam pendentes a autorização de lançamento e, no fim, o teste pessoal do Drive em produção.

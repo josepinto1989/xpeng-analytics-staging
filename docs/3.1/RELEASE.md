@@ -1,8 +1,14 @@
-# XPENG Analytics 3.1.0-beta.3 · Your Driving Story
+# XPENG Analytics 3.1.0-rc.1 · Your Driving Story
 
 [Experimentar no staging](https://josepinto1989.github.io/xpeng-analytics-staging/) · [Galeria](GALLERY.md) · [Testes e desempenho](VALIDATION.md)
 
-Esta beta parte da versão 3.0.6. Abre uma **cópia** do histórico. O Google Drive está desativado e não é necessária migração manual. A aplicação calcula as novas análises localmente. Não foram instalados serviços de análise de utilização.
+Este candidato parte da versão 3.0.6. Abre uma **cópia** do histórico. O Google Drive está desativado e não é necessária migração manual. A aplicação calcula as novas análises localmente. Não foram instalados serviços de análise de utilização.
+
+## Candidato 1
+
+Em **Comparar com combustível**, o preço por litro atualiza a estimativa de combustível, o custo da condução elétrica e a diferença. Se a eletricidade sair mais cara, aparece o custo adicional. Quando a comparação está indisponível, o painel explica porquê.
+
+As categorias de carregamento separam as moedas e o total combinado fica indisponível quando há várias. Uma tarifa vazia deixa de ser interpretada como gratuita. O valor zero continua válido.
 
 ## Beta 3
 

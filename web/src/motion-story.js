@@ -100,10 +100,10 @@ export function storyCards(s, previous, fmt, fuel = {}) {
       add(say("Custo estimado de carga","Estimated charging cost"),money(cost,currency),
         say("Sessões com preço","Priced sessions")+" · "+[...s.costs.costs.values()].filter(c => c.currency===currency).length+"/"+s.charges,{private:true});
     const saving = savings(s, Number(fuel.litres), Number(fuel.price));
-    if (saving) add(say("Poupança estimada","Estimated savings"),money(saving.amount,saving.currency),
-      say("Combustível menos energia de condução ao custo médio por kWh entregue.","Fuel less driving energy at the mean cost per delivered kWh."),{private:true});
+    if (saving) add(saving.amount<0 ? say("Custo adicional estimado","Estimated extra cost") : say("Poupança estimada","Estimated savings"),money(Math.abs(saving.amount),saving.currency),
+      say("Comparação com combustível ao custo médio por kWh entregue.","Fuel comparison at the mean cost per delivered kWh."),{private:true});
   }
-  if (driving && fuel.litres>0 && fuel.litres<=100 && fuel.price>0 && fuel.price<=1000) {
+  if (driving && s.costs.totals.size<=1 && fuel.litres>=.1 && fuel.litres<=100 && fuel.price>=.01 && fuel.price<=1000) {
     add(say("Combustível equivalente","Equivalent fuel cost"),money(s.distance*fuel.litres*fuel.price/100,s.currency),
       n(Number(fuel.litres),2)+" L/100 km · "+money(Number(fuel.price),s.currency)+"/L",{private:true});
   }

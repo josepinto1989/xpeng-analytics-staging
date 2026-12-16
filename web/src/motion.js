@@ -144,6 +144,7 @@ export function recap(index, period = "") {
   const net = allEnergy ? sum(trips,"netEnergyKwh") : null;
   const capacity = select(index.health).filter(h => between(h.rollingCapacityKwh,45,100)).sort((a,b) => a.date.localeCompare(b.date));
   const costs = chargingCosts(charges,index.ownership);
+  if (charges.some(row => row.energyCoveragePct !== 100)) costs.unitRate = null;
   return { period, dates, days, expected, complete, journeys:journeys.length, charges:charges.length, distance, seconds,
     variant:vehicleVariant(index.ownership.ownership.vehicleProfile?.variantId),
     currency:costs.unitRate?.currency || (costs.totals.size===1 ? [...costs.totals.keys()][0] : index.ownership.activeTariff?.currency) || "EUR",
@@ -166,11 +167,23 @@ export function sameMonthLastYear(index, current) {
   return previous.complete && previous.distance > 0 ? previous : null;
 }
 
-export function savings(summary, litres, price) {
+export function fuelComparison(summary, litres, price) {
   const rate = summary.costs.unitRate;
-  if (!rate || !between(litres,.1,100) || !between(price,.01,1000) || !(summary.distance > 0) ||
-      !between(summary.net,0,1e7) || !summary.complete) return null;
-  return { currency:rate.currency, amount:summary.distance*litres*price/100 - summary.net*rate.amount };
+  if (summary.costs.totals.size > 1) return {reason:"mixed"};
+  if (!summary.complete || !(summary.distance > 0)) return {reason:"period"};
+  if (!between(summary.net,0,1e7)) return {reason:"trips"};
+  if (!summary.charges || summary.costs.priced !== summary.charges) return {reason:"prices"};
+  if (!rate) return {reason:"energy"};
+  if (!between(litres,.1,100) || !between(price,.01,1000)) return {reason:"inputs"};
+  const fuelCost = summary.distance * litres * price / 100;
+  const drivingCost = summary.net * rate.amount;
+  const delta = fuelCost - drivingCost;
+  return {currency:rate.currency, fuelCost, drivingCost, amount:Math.abs(delta)<.005 ? 0 : delta};
+}
+
+export function savings(summary, litres, price) {
+  const result = fuelComparison(summary, litres, price);
+  return result.reason ? null : {currency:result.currency, amount:result.amount};
 }
 
 // Use the device calendar rather than UTC or the most recent import.

@@ -4,7 +4,7 @@ import { storageKey } from "./environment.js";
 import { APP_VERSION } from "./version.js";
 import SupportLink from "./SupportLink.jsx";
 import { readPreference, savePreference } from "./dashboard-preferences.js";
-import { motionIndex, recap, previousMonth, sameMonthLastYear, achievements, onThisDay, calendarDate } from "./motion.js";
+import { fuelComparison, motionIndex, recap, previousMonth, sameMonthLastYear, achievements, onThisDay, calendarDate } from "./motion.js";
 import { language, recordsFor, storyCards, exportMotion, milestoneCards, memoriesFor } from "./motion-story.js";
 import "./motion.css";
 
@@ -107,6 +107,15 @@ function Reel({index,period,fmt,go,locale}) {
   const priorYear=useMemo(()=>sameMonthLastYear(index,result),[index,result]);
   const currency=result.currency;
   const fuel=fuelFor(saved,currency);
+  const comparison=fuelComparison(result,Number(fuel.litres),Number(fuel.price));
+  const reasons={
+    mixed:say("Há várias moedas neste período. Escolhe um período com uma só moeda.","Multiple currencies in this period. Choose a single-currency period."),
+    period:say("É preciso um período terminado, com cobertura diária e distância registada.","Choose a finished period with daily coverage and recorded distance."),
+    trips:say("Falta uma medição completa da energia de condução.","Complete driving energy measurements are required."),
+    prices:say("É preciso pelo menos uma carga e um preço com moeda para cada sessão.","At least one charge and a price with currency for every session are required."),
+    energy:say("Faltam medições completas da energia recebida pela bateria.","Complete battery energy measurements are required for every charge."),
+    inputs:say("Verifica o consumo (0,1–100) e o preço por litro (0,01–1000).","Check consumption (0.1–100) and price per litre (0.01–1000)."),
+  };
   const cards=storyCards(result,previous,fmt,fuel);
   if(priorYear) cards.splice(1,0,{
     title:say("No mesmo mês do ano anterior","In this month last year"),
@@ -194,11 +203,15 @@ function Reel({index,period,fmt,go,locale}) {
     {result.charges>costs.priced && <p className="motion-span">{say("Preços disponíveis","Prices available")} {costs.priced}/{result.charges} · {say("Define tarifas em O meu XPENG.","Set tariffs in My XPENG.")}</p>}
     <details className="motion-copy" onToggle={e=>{if(e.currentTarget.open)play(false);}}>
       <summary>{say("Comparar com combustível","Compare with fuel")}</summary>
-      <p>{say("Só estimamos poupança com cobertura diária, energia medida e todas as cargas com preço na mesma moeda. Usa litros e a moeda da tarifa. Valores guardados neste navegador.","Savings need daily coverage, measured energy and every charge priced in one currency. Use litres and your tariff currency. Values are saved in this browser.")}</p>
-      {["litres","price"].map(k=><label key={k}>{k==="litres"?"L/100 km":say("Preço por litro","Price per litre")+" ("+currency+")"}
-        <input type="number" step="0.01" min="0" value={fuel[k]??""} onChange={e=>{
+      <p>{say("O custo de condução usa a energia líquida das viagens e o custo médio por kWh recebido pela bateria. Os preços por litro ficam guardados neste navegador por moeda.","Driving cost uses net trip energy and the average cost per kWh delivered to the battery. Fuel prices are stored in this browser by currency.")}</p>
+      {comparison.reason!=="mixed" && ["litres","price"].map(k=><label key={k}>{k==="litres"?"L/100 km":say("Preço por litro","Price per litre")+" ("+currency+")"}
+        <input type="number" step="0.01" min={k==="litres"?0.1:0.01} max={k==="litres"?100:1000} value={fuel[k]??""} onChange={e=>{
           const next=k==="litres"?{...saved,litres:e.target.value}:{...saved,prices:{...saved.prices,[currency]:e.target.value}};setFuel(next);savePreference("fuel",JSON.stringify(next));setPos(0);
         }}/></label>)}
+      <p aria-live="polite">{comparison.reason ? reasons[comparison.reason] : <>
+        {say("Combustível","Fuel")} {fmt.money(comparison.fuelCost,currency)} · {say("Condução elétrica","Electric driving")} {fmt.money(comparison.drivingCost,currency)}<br/>
+        <strong>{comparison.amount<0 ? say("Custo adicional estimado","Estimated extra cost") : say("Poupança estimada","Estimated savings")} {fmt.money(Math.abs(comparison.amount),currency)}</strong>
+      </>}</p>
     </details>
   </>;
 }

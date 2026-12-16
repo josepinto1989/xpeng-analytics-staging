@@ -42,3 +42,10 @@ Ver [backlog visual](../design/BACKLOG_3.1.md) e [revisão RC3](../audit/RC3_REA
 ## 3.1.0-beta.3 · Verificação dirigida
 
 Código 5358839. As medições de desempenho acima referem-se à primeira beta. Na beta 3, test-motion.mjs verifica a seleção da mesma data em anos anteriores, 29 de fevereiro, energia zero, marcos, dados vazios, lacunas e meses homólogos. check-motion.mjs passou em Chromium, Firefox e WebKit, nos dois perfis de ecrã, com 730 dias sintéticos e relógio de teste em 15/06/2026. A primeira memória correspondeu a 15/06/2025 e a segunda a 15/06/2024. Verificados o painel de conquistas, a navegação no histórico integral, o download, a comparação homóloga e a persistência de preferências isoladas. A revisão geral de pré-lançamento aguarda a aprovação desta beta.
+
+## 3.1.0-rc.1 · 16/12/2026
+
+- Exemplo sintético verificado em test-motion.mjs. Em 1 450 km a 7 L/100 km e 1,80 €/L, o combustível custa 182,70 €. Os 580 kWh da rede a 0,20 € custam 116 € para 522 kWh entregues. A condução consumiu 261 kWh líquidos, equivalentes a 58 €. Diferença de 124,70 €. Testados custo adicional, gratuito, preços ausentes, energia incompleta e moedas misturadas.
+- As 11 moedas foram gravadas em tarifas e despesas, reabertas, editadas e novamente exportadas em .xpeng. Teste adicional em Chromium a 360 px com THB, sem preço em euros pré-preenchido. A 38 THB/L obtivemos 97 090,00 menos 28 116,36, ou 68 973,64 THB.
+- O motor arquivado de cc2e6fb gerou um histórico sintético com quatro ZIP, quatro GPX, XOS e tarifa USD. Após importar e regravar no candidato, foram comparados os metadados de importações, GPS, arquivo e propriedade. check-zip-cleanup.mjs com cliente fictício e rede intercetada confirmou a passagem de seis para quatro ZIP sem transferências.
+- Passaram os testes web, modo simples, quatro testes Python e check-motion em Chromium, Firefox e WebKit com 730 dias, 360×800 e 1366×900, PT/EN, claro/escuro, métrico/imperial. Inclui edição de combustível, navegação e PNG. Sem teste numa conta Google real ou dispositivo físico.

@@ -61,6 +61,14 @@ for (const name of (process.env.MOTION_BROWSERS||"chromium,firefox,webkit").spli
       assert.equal(await dlg.locator(".motion-controls,.motion-actions select").count(),0);
       assert.equal(await dlg.locator("input").first().inputValue(),"7");
       assert.equal(await dlg.locator("input").last().inputValue(),"1.8");
+      const fuelPanel=dlg.locator("details.motion-copy");
+      await fuelPanel.locator("summary").click();
+      await fuelPanel.locator("input").last().fill("1.95");
+      assert.ok((await fuelPanel.locator("[aria-live]").innerText()).trim());
+      await shot("fuel");
+      await fuelPanel.locator("input").last().fill("1.8");
+      await fuelPanel.locator("summary").click();
+      await reel.scrollIntoViewIfNeeded();
       const box=await reel.boundingBox();
       await page.mouse.move(box.x+box.width*.8,box.y+55);
       await page.mouse.down();

@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import {achievements,onThisDay,calendarDate,sameMonthLastYear,motionIndex,recap,previousMonth,savings} from "../src/motion.js";
+import {TARIFF_CURRENCIES, OWNERSHIP_COST_TYPES, validateOwnershipMetadata} from "../src/ownership-metadata.js";
+import {ownershipCostSummary} from "../src/ownership-intelligence.js";
+import {ownerFixture} from "./owner-fixture.mjs";
+import {exportHistory, importHistory, setOwnershipMetadata} from "../src/engine/native-engine.js";
+import {fuelComparison,achievements,onThisDay,calendarDate,sameMonthLastYear,motionIndex,recap,previousMonth,savings} from "../src/motion.js";
 import {memoriesFor,milestoneCards,language,recordsFor,storyCards} from "../src/motion-story.js";
 import {shiftDay} from "../src/dashboard-metrics.js";
 
@@ -91,7 +95,7 @@ for(const [variantId,expected] of [["g6-2025-long","0.26 s faster"],["g9-2024-pe
   assert.equal(cards.find(c=>c.key==="force").value,"0.53 g");
   assert.equal(cards.find(c=>c.key==="speed").value,"90.1 mph");
 }
-for(const currency of ["THB","AUD","USD","EUR"]) {
+for(const currency of TARIFF_CURRENCIES) {
   const ownership={...data.ownership,tariffs:[{...data.ownership.tariffs[0],currency,pricePerKwh:2}]};
   const month=recap(motionIndex({...data,ownership}),"2024-02");
   assert.equal(month.currency,currency);
@@ -99,3 +103,32 @@ for(const currency of ["THB","AUD","USD","EUR"]) {
 }
 assert.ok(storyCards(feb,null,fmt,{litres:7,price:1.8}).some(c=>c.private && c.value.includes("182.70")));
 console.log("Motion performance records, manufacturer deltas, currencies and fuel passed");
+
+const tariffs=TARIFF_CURRENCIES.map(currency=>({id:currency,name:currency,currency,pricePerKwh:.2}));
+const ownershipCosts=tariffs.map(({id,currency})=>({id,currency,date:days[0],amount:8.5,kind:OWNERSHIP_COST_TYPES[0]}));
+const paid={tariffs,activeTariffId:"EUR",ownershipCosts};
+const monthFor=(ownership,charges=data.charges)=>recap(motionIndex({...data,ownership,charges}),"2024-02");
+const result=fuelComparison(monthFor(paid),7,1.8);
+// 1450 km, 261 net kWh, 580 billed kWh, 522 delivered kWh.
+assert.equal(result.fuelCost,182.7);
+assert.equal(result.drivingCost,58);
+assert.ok(Math.abs(result.amount-124.7)<1e-9);
+assert.ok(savings(monthFor(paid),7,.1).amount<0);
+for(const partial of [{energyCoveragePct:99},{energyCoveragePct:null},{batteryEnergyKwh:0},{wallEnergyKwh:-1},{wallEnergyKwh:0}])
+  assert.equal(savings(monthFor(paid,charges.map(c=>({...c,...partial}))),7,1.8),null);
+for(const pricePerKwh of [null,""," "])
+  assert.equal(validateOwnershipMetadata({tariffs:[{id:"bad",pricePerKwh}]}).tariffs.length,0);
+const mixed={...paid,chargeCategories:[{id:"c31",category:"home",tariffId:"THB"},{id:"c32",category:"home",tariffId:"EUR"}]};
+assert.equal(fuelComparison(monthFor(mixed),7,1.8).reason,"mixed");
+const grouped=ownershipCostSummary(charges.slice(31,33),mixed);
+assert.equal(grouped.cost,null);
+assert.deepEqual(grouped.categories.map(c=>[c.currency,c.cost]),[["THB",4],["EUR",4]]);
+
+const {state}=await ownerFixture();
+const reopened=await importHistory(await exportHistory(setOwnershipMetadata(state,mixed)));
+const edited=setOwnershipMetadata(reopened,{...reopened.ownership,activeTariffId:"THB"});
+const saved=await importHistory(await exportHistory(edited));
+assert.equal(saved.ownership.activeTariffId,"THB");
+assert.deepEqual(saved.ownership.tariffs.map(t=>t.currency),TARIFF_CURRENCIES);
+assert.deepEqual(saved.ownership.ownershipCosts.map(c=>c.currency),TARIFF_CURRENCIES);
+console.log("Weighted energy costs, incomplete sessions, mixed currencies and history round trip passed");
