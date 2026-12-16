@@ -21,3 +21,11 @@ Motor 1ed2f64. Ligação ao dashboard e matriz atualizada. UI de ano, mês, reco
 
 ## Candidato
 99511fa inclui a UI. Testes finais passaram em Chromium, Firefox e WebKit, suite web, Simple, Python, atualização e build restrita. Galeria e resultados em GALLERY.md, VALIDATION.md e RELEASE.md. Limitações aí identificadas. Sem análise de utilização instalada. Próxima ação — verificar a árvore pública, publicar o HEAD por avanço direto de staging/main desde 7a49d2c e confirmar Quality, Pages e a versão online. Usar git log para o commit de documentação.
+
+## Entrega verificada · 16 dezembro 2026
+
+Fases 1–8 concluídas para a beta. O commit ad89beb3a905a5773c1e3ed85674920cc059acbf foi publicado apenas em [staging](https://josepinto1989.github.io/xpeng-analytics-staging/) por avanço direto de main. Auditoria pública de 383 ficheiros passou. [Quality](https://github.com/josepinto1989/xpeng-analytics-staging/actions/runs/49746152861) e [Deploy GitHub Pages](https://github.com/josepinto1989/xpeng-analytics-staging/actions/runs/49746152955) terminaram com sucesso. Produção reconfirmada em 5338f79 após a publicação.
+
+Verificação da página pública em contexto Chromium isolado com ficheiro sintético e GPX. HTTP 200, versão 3.1.0-beta.1, resumo, qualidade, oito viagens com GPS, sete lacunas e recovery.html. Sem erros ou pedidos externos observados, cliente OAuth ausente, apenas chaves staging. Cópias privadas temporárias removidas depois de comparar hashes com originais. A galeria versionada é sintética. Apenas localmente, tmp/story31 contém os ensaios, registos, captura da página pública e recomendação sobre estatísticas em analytics.md.
+
+O presente registo de confirmação é um commit local posterior à publicação, sem alteração de código. Próxima ação — aguardar avaliação do proprietário antes de nova beta ou autorização expressa para produção. Não promover o workflow de staging. Para limitações e recuperação, consultar VALIDATION.md e RELEASE.md.
