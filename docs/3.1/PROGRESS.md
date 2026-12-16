@@ -42,3 +42,6 @@ Roadmap em ROADMAP.md. Base 0ff8186 mais registo local 6f890f6. Próxima ação 
 Plano f411085. Acrescentados marcos datados em Recordes, Neste dia na faixa da Visão geral, comparação homóloga de meses completos e Todo o histórico com exportação. Nenhuma alteração ao formato ou ao Drive. Testes de cálculo passaram com ano bissexto, ausência de observações, lacunas, datas e unidades. Corrigidos o rótulo da data e a construção do cartão homólogo. Próximo passo — validar as capturas e publicar exclusivamente no staging.
 
 5358839 validado nos dois modos em Chromium, Firefox e WebKit. Evidências sintéticas em GALLERY.md e VALIDATION.md. Próxima ação — confirmar Quality, Pages e aplicação online.
+
+## Beta 3 publicada
+Staging 09fcde8. GitHub Actions Quality 49796256200 e Pages 49796256280 concluídos com sucesso. HTTP 200 e 3.1.0-beta.3 confirmados online com dados sintéticos. Verificados Neste dia, resumo integral e conquistas, recuperação só de leitura, chaves isoladas e ausência de OAuth ou pedidos externos observados. Produção intocada. Próximo passo — aguardar aprovação da beta 3 antes da fase 2 do ROADMAP.md. O teste pessoal de Drive em produção é reservado para o fim.
