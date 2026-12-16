@@ -9,3 +9,6 @@
 7–8. Suites existentes, novas provas sintéticas e galeria, comparação, notas, publicação e confirmação online. Produção excluída.
 
 Próxima ação — comparar custos de leitura e hashes na 3.0.5. Não versionar tmp nem dados privados.
+
+## Desempenho
+Base 42f3133. Leitura concorrente do índice e validação SHA do payload no Worker até 8 MiB/mês, sequencial acima. Valida tamanho declarado do índice. Formato v8 inalterado. Medianas Node 24 (3 repetições, ms) 352→280, 720→581, 1070→869, 1915→1559. Hash de daily, journeys e charges idêntico em cada par. V4 privado local isolado, sem publicação. V2 exige runtime legado, fora do benchmark nativo. Scripts e logs em tmp/story31. P2-03 técnico resolvido na RC3, P2-02 continua sem hash global do manifesto, P3-01 script antigo. Próximo passo — interface, motor e testes.
