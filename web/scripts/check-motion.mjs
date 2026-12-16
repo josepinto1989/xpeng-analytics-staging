@@ -23,6 +23,7 @@ for (const name of (process.env.MOTION_BROWSERS||"chromium,firefox,webkit").spli
           localStorage.setItem("staging.xpeng-analytics-"+key,value);
         localStorage.setItem("xpeng-analytics-view-mode","protected");
       },{mode,mobile});
+      if(process.env.MOTION_SYNTHETIC) await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
       await page.goto(url);
       const load=async()=>{
         await page.waitForFunction(()=>document.querySelector("#xpeng-files")?.disabled===false);
@@ -42,6 +43,12 @@ for (const name of (process.env.MOTION_BROWSERS||"chromium,firefox,webkit").spli
       const strip=page.locator(".motion-strip");
       await strip.scrollIntoViewIfNeeded();
       await shot("overview");
+      if(process.env.MOTION_SYNTHETIC){
+        assert.match(await strip.locator("small").innerText(),/^(Neste dia|On this day)$/);
+        assert.match(await strip.innerText(),/2025/);
+        await strip.locator("button").first().click();
+        assert.match(await strip.innerText(),/2024/);
+      }
       await strip.locator("button").last().click();
       await dlg.locator(".motion-scene").waitFor();
       await shot("year");
@@ -67,15 +74,33 @@ for (const name of (process.env.MOTION_BROWSERS||"chromium,firefox,webkit").spli
       await select.selectOption("month");
       if(await dlg.locator(".motion-select select").last().locator("option").count()>1)
         await dlg.locator(".motion-select select").last().selectOption({index:1});
+      if(process.env.MOTION_SYNTHETIC){
+        await reel.press("ArrowRight");
+        assert.match(await reel.locator("h3").innerText(),/mesmo mês|this month last year/);
+      }
       await reel.press("End");
       await shot("month");
       const [download]=await Promise.all([page.waitForEvent("download"),dlg.locator(".motion-actions button").click()]);
       const png=await readFile(await download.path());
       assert.equal(png.readUInt32BE(16),3240);assert.equal(png.readUInt32BE(20),4050);
+      await select.selectOption("all");
+      await shot("lifetime");
+      if(process.env.MOTION_SYNTHETIC)assert.match(await reel.innerText(),/2024–2025/);
+      await reel.press("End");
+      const [full]=await Promise.all([page.waitForEvent("download"),dlg.locator(".motion-actions button").click()]);
+      assert.match(full.suggestedFilename(),/^XPENG-\d{4}(–\d{4})?\.png$/);
       await select.selectOption("quality");
       await shot("quality");
       await select.selectOption("records");
       await shot("records");
+      const awards=dlg.locator(".motion-awards summary");
+      await awards.click();
+      await shot("achievements");
+      if(process.env.MOTION_SYNTHETIC){
+        assert.ok(await dlg.locator(".motion-award .earned").count()>=5);
+        assert.ok(await dlg.locator(".motion-award progress").count()>0);
+      }
+      await awards.click();
       await dlg.locator("button.motion-record").first().click();
       await dlg.waitFor({state:"detached"});
       assert.equal(await page.evaluate(()=>localStorage.getItem("xpeng-analytics-view-mode")),"protected");

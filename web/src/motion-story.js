@@ -67,7 +67,7 @@ export function storyCards(s, previous, fmt, fuel = {}) {
   const count = say("Viagens","Journeys")+" · "+n(s.journeys);
   const efficiency = s.consumption != null && consumption(s.consumption);
   if (driving) {
-    add(say("O teu caminho","Your road so far"),distance(s.distance),count+"   /   "+duration);
+    add(s.period==="all"?say("Desde a primeira leitura","Since your first reading"):say("O teu caminho","Your road so far"),distance(s.distance),count+"   /   "+duration);
     if (s.distance >= 400) add(say("Do equador terrestre","Of Earth’s equator"),n(100*s.distance/40075,2)+"%",
       say("Uma volta tem cerca de ","One lap is about ")+distance(40075));
     if (s.days.length >= 5) add(say("Dias de condução ao fim de semana","Weekend share of driving days"),n(100*s.weekend/s.days.length,0)+"%",
@@ -120,7 +120,7 @@ export function storyCards(s, previous, fmt, fuel = {}) {
 // Only the period, metric and translated labels reach the canvas. Never capture the page.
 export function exportMotion(card, period, partial) {
   const height=1350;
-  if (card.private || !/^\d{4}(-\d\d)?$/.test(period)) return;
+  if (card.private || !/^\d{4}([-–]\d{2}|–\d{4})?$/.test(period)) return;
   const canvas = document.createElement("canvas");
   canvas.width=3240; canvas.height=height*3;
   const ctx=canvas.getContext("2d");
@@ -147,5 +147,36 @@ export function exportMotion(card, period, partial) {
     const a=document.createElement("a");
     a.href=URL.createObjectURL(blob); a.download="XPENG-"+period+".png"; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  });
+}
+
+export function memoriesFor(rows,fmt) {
+  const {say,date,distance,n}=fmt;
+  return rows.map(r=>({
+    memory:true, title:date(r.date),
+    value:r.distance!=null?distance(r.distance):say("Cargas","Charges")+" · "+n(r.charges),
+    note:[r.journeys>0 && say("Viagens","Journeys")+" · "+n(r.journeys),
+      r.net!=null && n(r.net,2)+" kWh "+say("líquidos","net"),
+      r.distance!=null && r.charges>0 && say("Cargas","Charges")+" · "+n(r.charges)]
+      .filter(Boolean).join("   /   ")
+  }));
+}
+
+export function milestoneCards(items,fmt) {
+  const {say,n,distance,date,money}=fmt;
+  const titles={
+    distance:say("Distância percorrida","Distance driven"),
+    journeys:say("Viagens concluídas","Journeys completed"),
+    energy:say("Energia regenerada","Energy recovered"),
+    year:say("Um ano de histórico","One year of history"),
+    saving:say("Poupança estimada","Estimated savings")
+  };
+  return items.map(({kind,target,total,date:when})=>{
+    const format=v=>kind==="distance"?distance(v):kind==="energy"?n(v)+" kWh":kind==="year"?n(v)+say(" dias"," days"):
+      kind==="saving"?money(v,"EUR"):n(v);
+    return {title:target===40075?say("Uma volta ao equador","Once around the equator"):titles[kind],
+      value:format(target),progress:Math.max(0,Math.min(1,total/target)),when,private:kind==="saving",
+      note:when?(kind==="saving"?say("Estimativa até ","Estimate through "):say("Alcançado em ","Reached on "))+date(when):
+        format(total)+" / "+format(target)};
   });
 }

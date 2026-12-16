@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import {motionIndex,recap,previousMonth,savings} from "../src/motion.js";
-import {language,recordsFor,storyCards} from "../src/motion-story.js";
+import {achievements,onThisDay,calendarDate,sameMonthLastYear,motionIndex,recap,previousMonth,savings} from "../src/motion.js";
+import {memoriesFor,milestoneCards,language,recordsFor,storyCards} from "../src/motion-story.js";
 import {shiftDay} from "../src/dashboard-metrics.js";
 
 const fmt=language("en","imperial");
@@ -38,6 +38,34 @@ const gap=motionIndex(missing);
 assert.equal(previousMonth(gap,recap(gap,"2024-02")),null);
 assert.deepEqual(gap.quality.gaps,[[days[42],days[42]]]);
 assert.ok(recap(motionIndex({...missing,quality:{stationaryDays:[days[42]]}}),"2024-02").complete);
+const marchDays=[...Array(31)].flatMap((_,i)=>[2023,2024].map(y=>({date:shiftDay(y+"-03-01",i),distanceKm:40,trips:1})));
+const march=motionIndex({daily:marchDays});
+assert.equal(sameMonthLastYear(march,recap(march,"2024-03")).distance,1240);
+assert.equal(sameMonthLastYear(motionIndex({daily:marchDays.slice(1)}),recap(march,"2024-03")),null);
+const whole=recap(index,"all");
+assert.equal(whole.expected,60);
+assert.equal(whole.distance,3000);
+assert.equal(whole.complete,true);
+assert.equal(recap(gap,"all").complete,false);
+assert.equal(recap(motionIndex({}),"all").complete,false);
+const marks=achievements(index,whole,{litres:7,price:1.8});
+assert.equal(marks.find(m=>m.target===1000 && m.kind==="distance").date,days[19]);
+assert.equal(marks.find(m=>m.kind==="journeys").date,undefined);
+assert.equal(marks.find(m=>m.kind==="saving").total,378);
+assert.ok(milestoneCards(marks,fmt).find(c=>c.when).value.includes("mi"));
+assert.deepEqual(achievements(motionIndex({}),empty,{}).filter(m=>m.date),[]);
+const memoryIndex=motionIndex({daily:[
+ {date:"2020-02-29",distanceKm:12,trips:1,journeys:1,netEnergyKwh:0},
+ {date:"2024-02-29",charges:1},{date:"2028-02-29",charges:2},
+ {date:"2023-02-28",distanceKm:50,gapCount:1}]});
+assert.deepEqual(onThisDay(memoryIndex,"2028-02-29").map(r=>r.date),["2024-02-29","2020-02-29"]);
+assert.deepEqual(onThisDay(memoryIndex,"2026-02-28"),[]);
+assert.deepEqual(onThisDay(memoryIndex,"2025-02-29"),[]);
+assert.equal(calendarDate(new Date(2026,0,1,0,1)),"2026-01-01");
+assert.match(memoriesFor(onThisDay(memoryIndex,"2028-02-29"),fmt)[1].note,/0 kWh/);
+assert.equal(achievements(memoryIndex,recap(memoryIndex,"all"),{}).find(m=>m.kind==="year").date,"2023-02-28");
+console.log("Lifetime coverage, achievement dates, empty history, local anniversaries and leap days passed");
+
 trips[0].netEnergyKwh=null;
 journeys[1].distanceKm=1;
 journeys[2].distanceKm=9999;

@@ -86,7 +86,7 @@ export function motionIndex(data) {
 export function recap(index, period = "") {
   const recent = period === "recent", month = period.length === 7 && !recent;
   const start = recent && index.dates.length ? shiftDay(index.dates.at(-1),-29) : null;
-  const match = d => recent ? start && d >= start : d.startsWith(period);
+  const match = d => period==="all" ? true : recent ? start && d >= start : d.startsWith(period);
   const select = rows => rows.filter(r => match(r.date));
   const dates = index.dates.filter(match), days = select(index.days).filter(d => d.trips || d.distanceKm > 0);
   const trips = select(index.trips), journeys = select(index.journeys), charges = select(index.charges);
@@ -132,7 +132,8 @@ export function recap(index, period = "") {
     range: measuredRange(charges, trips),
     month: !month && byMonth.size > 1 ? best([...byMonth.values()],"distanceKm") : null,
   };
-  const expected = month ? new Date(Date.UTC(+period.slice(0,4), +period.slice(5), 0)).getUTCDate()
+  const expected = period==="all" && dates.length ? 1+(Date.parse(dates.at(-1))-Date.parse(dates[0]))/day
+    : month ? new Date(Date.UTC(+period.slice(0,4), +period.slice(5), 0)).getUTCDate()
     : period.length === 4 ? (Date.UTC(+period+1,0,1)-Date.UTC(+period,0,1))/day : null;
   const byDate = new Set(reliableDays.map(d => d.date));
   const complete = dates.length === expected && dates.at(-1) < new Date().toLocaleDateString("sv-SE") && dates.every(d => index.stopped.has(d) || byDate.has(d));
@@ -159,9 +160,64 @@ export function previousMonth(index, current) {
   return before.complete && before.distance > 0 && current.distance > 0 ? before : null;
 }
 
+export function sameMonthLastYear(index, current) {
+  if (!current.complete || current.period.length !== 7 || !(current.distance>0)) return null;
+  const previous = recap(index, (Number(current.period.slice(0,4))-1)+current.period.slice(4));
+  return previous.complete && previous.distance > 0 ? previous : null;
+}
+
 export function savings(summary, litres, price) {
   const rate = summary.costs.unitRate;
   if (!rate || !between(litres,.1,100) || !between(price,.01,1000) || !(summary.distance > 0) ||
       !between(summary.net,0,1e7) || !summary.complete) return null;
   return { currency:rate.currency, amount:summary.distance*litres*price/100 - summary.net*rate.amount };
+}
+
+// Use the device calendar rather than UTC or the most recent import.
+export function calendarDate(now = new Date()) {
+  const pad = x => String(x).padStart(2,"0");
+  return now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+}
+
+export function onThisDay(index, today = calendarDate()) {
+  if (!valid(today)) return [];
+  return index.days.filter(d => d.date < today && d.date.slice(4)===today.slice(4)
+    && !d.gapCount && (between(d.distanceKm,.1,2000) || d.charges>0))
+    .reverse().map(d => ({
+      date:d.date, distance:between(d.distanceKm,.1,2000)?d.distanceKm:null,
+      journeys:d.journeys, charges:d.charges,
+      net:d.trips>0 && Number.isFinite(d.netEnergyKwh) ? d.netEnergyKwh : null
+    }));
+}
+
+export function achievements(index, summary, fuel) {
+  const result = [];
+  function track(kind, rows, targets, amount) {
+    let total=0;
+    const start=result.length;
+    for(const target of targets) result.push({kind,target});
+    let next=start;
+    for (const row of rows) {
+      total+=amount(row);
+      while(next<result.length && total>=result[next].target) result[next++].date=row.date;
+    }
+    for (const item of result.slice(start)) item.total=total;
+  }
+  const ordered=rows=>[...rows].sort((a,b)=>a.date.localeCompare(b.date));
+  const trips=ordered(index.trips.filter(t=>!t.gapCount && plausible(t)));
+  track("distance",trips,[1000,10000,25000,40075,50000],t=>t.distanceKm);
+  track("journeys",ordered(index.eligible),[100,1000],()=>1);
+  const energy=trips.filter(t=>t.energyCoveragePct===100 && between(t.regeneratedKwh,0,Math.min(100,t.distanceKm)));
+  if (energy.length) track("energy",energy,[1000],t=>t.regeneratedKwh);
+  const first=index.dates[0], last=index.dates.at(-1);
+  if(first){
+    const year=Number(first.slice(0,4))+1;
+    const anniversary=year+(first.endsWith("-02-29")?"-03-01":first.slice(4));
+    result.push({kind:"year",target:(Date.parse(anniversary)-Date.parse(first))/day,
+      total:(Date.parse(last)-Date.parse(first))/day,date:index.dates.find(d=>d>=anniversary)});
+  }
+  const estimate=savings(summary,Number(fuel.litres),Number(fuel.price));
+  if(estimate?.currency==="EUR") result.push({kind:"saving",target:1000,total:estimate.amount,
+    date:estimate.amount>=1000?last:null});
+  return result;
 }

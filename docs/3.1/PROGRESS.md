@@ -37,3 +37,6 @@ Beta 2 publicada em 0ff8186, Quality 49768558190 e Pages 49768558267 concluídos
 
 ## Beta 3 · Plano
 Roadmap em ROADMAP.md. Base 0ff8186 mais registo local 6f890f6. Próxima ação — implementar conquistas, Neste dia e retrospetiva integral. A revisão geral fica para depois da aprovação da beta 3. Sem alterações de produção ou OAuth.
+
+## Implementação beta 3
+Plano f411085. Acrescentados marcos datados em Recordes, Neste dia na faixa da Visão geral, comparação homóloga de meses completos e Todo o histórico com exportação. Nenhuma alteração ao formato ou ao Drive. Testes de cálculo passaram com ano bissexto, ausência de observações, lacunas, datas e unidades. Corrigidos o rótulo da data e a construção do cartão homólogo. Próximo passo — validar as capturas e publicar exclusivamente no staging.
