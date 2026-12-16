@@ -5,7 +5,7 @@ import { shiftDay } from "./dashboard-metrics.js";
 import { ANALYSIS_VERSION } from "./history-version.js";
 
 const day = 86400000;
-const valid = d => /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
+const valid = d => typeof d === "string" && /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().startsWith(d);
 const between = (x, a, b) => Number.isFinite(x) && x >= a && x <= b;
 const sum = (rows, key) => rows.length && rows.every(r => Number.isFinite(r[key]))
   ? rows.reduce((n, r) => n + r[key], 0) : null;
@@ -19,8 +19,8 @@ function plausible(r) {
 }
 function measuredRange(charges, trips) {
   const ranges = [];
-  const chronological = [...charges].sort((a,b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
-  const ordered = [...trips].sort((a,b) => a.startedAtUtc.localeCompare(b.startedAtUtc));
+  const chronological = [...charges].sort((a,b) => String(a.startedAtUtc).localeCompare(String(b.startedAtUtc)));
+  const ordered = [...trips].sort((a,b) => String(a.startedAtUtc).localeCompare(String(b.startedAtUtc)));
   let j = 0;
   for (let i = 1; i < chronological.length; i++) {
     const a = chronological[i-1], b = chronological[i];
@@ -78,7 +78,7 @@ export function motionIndex(data) {
     gps: journeys.filter(j => j.gps?.available || j.gps?.segments?.length).length, pending: [...pending],
     version: data.quality?.analysisVersion, current: data.quality?.analysisVersion === ANALYSIS_VERSION && !pending.size };
   return { dates, days, trips, journeys, charges, measured, eligible, quality, stopped,
-    ownership: ownershipMaps(data.ownership), health: data.battery?.history || [],
+    ownership: ownershipMaps(data.ownership), health: (data.battery?.history || []).filter(r=>valid(r.date)),
     years: [...new Set(dates.map(d => d.slice(0,4)))].reverse(), months: [...new Set(dates.map(d => d.slice(0,7)))].reverse() };
 }
 
@@ -86,7 +86,7 @@ export function recap(index, period = "") {
   const recent = period === "recent", month = period.length === 7 && !recent;
   const start = recent && index.dates.length ? shiftDay(index.dates.at(-1),-29) : null;
   const match = d => recent ? start && d >= start : d.startsWith(period);
-  const select = rows => rows.filter(r => valid(r.date) && match(r.date));
+  const select = rows => rows.filter(r => match(r.date));
   const dates = index.dates.filter(match), days = select(index.days).filter(d => d.trips || d.distanceKm > 0);
   const trips = select(index.trips), journeys = select(index.journeys), charges = select(index.charges);
   const eligible = select(index.eligible), measured = select(index.measured);
@@ -122,9 +122,11 @@ export function recap(index, period = "") {
   const expected = month ? new Date(Date.UTC(+period.slice(0,4), +period.slice(5), 0)).getUTCDate()
     : period.length === 4 ? (Date.UTC(+period+1,0,1)-Date.UTC(+period,0,1))/day : null;
   const byDate = new Set(reliableDays.map(d => d.date));
-  const complete = dates.length === expected && dates.every(d => index.stopped.has(d) || byDate.has(d));
+  const complete = dates.length === expected && dates.at(-1) < new Date().toLocaleDateString("sv-SE") && dates.every(d => index.stopped.has(d) || byDate.has(d));
   const distance = sum(days,"distanceKm"), seconds = sum(days,"drivingSeconds");
-  const allEnergy = trips.length && trips.every(reliable);
+  // Totals use complete paired intervals. The looser threshold only ranks individual records.
+  const allEnergy = trips.length && trips.every(r => reliable(r) && r.energyCoveragePct === 100)
+    && trips.length === sum(days,"trips");
   const net = allEnergy ? sum(trips,"netEnergyKwh") : null;
   const capacity = select(index.health).filter(h => between(h.rollingCapacityKwh,45,100)).sort((a,b) => a.date.localeCompare(b.date));
   const costs = chargingCosts(charges,index.ownership);
