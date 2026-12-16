@@ -1,4 +1,4 @@
-import { consumptionUnit, consumptionValue, distanceUnit, distanceValue } from "./units.js";
+import { speedUnit, speedValue, consumptionUnit, consumptionValue, distanceUnit, distanceValue } from "./units.js";
 import { savings } from "./motion.js";
 
 export function language(locale, system) {
@@ -11,12 +11,15 @@ export function language(locale, system) {
   const minutes = v => v < 60 ? n(v,1)+" min" : Math.floor(Math.round(v)/60)+" h"+
     (Math.round(v)%60 ? " "+Math.round(v)%60+" min" : "");
   const money = (v,c) => v.toLocaleString(locale,{style:"currency",currency:c});
-  return {say,n,date,distance,consumption,minutes,money};
+  return {say,n,date,distance,consumption,minutes,money,system};
 }
 
 export function recordsFor(s, fmt) {
   const {say,n,date,distance,consumption,minutes} = fmt;
   const labels = {
+    speed:say("Velocidade máxima","Top speed"),
+    sprint:say("0–100 km/h estimado","Estimated 0–100 km/h"),
+    force:say("Força G máxima por eixo","Peak G-force by axis"),
     day:say("O dia mais longo","Biggest driving day"), month:say("O mês com mais estrada","Busiest month"),
     longest:say("A viagem mais longa","Longest journey"), duration:say("Mais tempo em viagem","Longest duration"),
     efficient:say("A viagem mais eficiente","Most efficient journey"), regen:say("Mais energia recuperada","Most recovered energy"),
@@ -27,6 +30,9 @@ export function recordsFor(s, fmt) {
     if (!r) return [];
     const value = () => {
       switch(key) {
+        case "speed": return n(speedValue(r.maxSpeedKmh,fmt.system))+" "+speedUnit(fmt.system);
+        case "sprint": return n(r.zeroToHundredSeconds,2)+" s";
+        case "force": return n(r.g,3)+" g";
         case "duration": case "fast": return minutes(r.durationMinutes);
         case "efficient": return consumption(r.consumptionKwh100);
         case "regen": return n(r.regeneratedKwh,2)+" kWh";
@@ -36,10 +42,19 @@ export function recordsFor(s, fmt) {
       }
     };
     const soc = Number.isFinite(r.socStartPct) && Number.isFinite(r.socEndPct) ? " · "+n(r.socStartPct)+" → "+n(r.socEndPct)+"%" : "";
-    const context = key==="range" ? date(r.from)+" → "+date(r.date)+" · "+n(r.initial)+" → "+n(r.socStartPct)+"%"
+    const axis = {maxAccelerationG:say("aceleração","acceleration"),maxBrakingG:say("travagem","braking"),maxLateralG:say("lateral","cornering")};
+    const context = r.tripId ? date(r.date)+" · "+(axis[r.axis] || distance(r.distanceKm)) : key==="range" ? date(r.from)+" → "+date(r.date)+" · "+n(r.initial)+" → "+n(r.socStartPct)+"%"
       : date(r.date)+(r.chargeId ? " · "+r.chargeType+soc : r.journeyId ? " · "+(key==="longest" ? minutes(r.durationMinutes) : distance(r.distanceKm))
       : key==="day" ? " · "+minutes(r.drivingSeconds/60) : " · "+say("distância observada","observed distance"));
-    return [{key, title:labels[key],value:value(),note:context,source:r}];
+    let comparison;
+    if (key==="sprint" && s.variant?.sprintSeconds) {
+      const ref=s.variant.sprintSeconds;
+      const delta=Math.round((r.zeroToHundredSeconds-ref)*100)/100;
+      const difference=delta===0 ? say("igual","equal") : n(Math.abs(delta),2)+" s "+
+        (delta<0?say("mais rápido","faster"):say("mais lento","slower"));
+      comparison="XPENG "+s.variant.model+" "+s.variant.generation+" "+s.variant.variant+" (DE) · "+n(ref)+" s · "+difference;
+    }
+    return [{key, title:labels[key],value:value(),note:context,source:r,comparison}];
   });
 }
 
@@ -88,6 +103,10 @@ export function storyCards(s, previous, fmt, fuel = {}) {
     if (saving) add(say("Poupança estimada","Estimated savings"),money(saving.amount,saving.currency),
       say("Combustível menos energia de condução ao custo médio por kWh entregue.","Fuel less driving energy at the mean cost per delivered kWh."),{private:true});
   }
+  if (driving && fuel.litres>0 && fuel.litres<=100 && fuel.price>0 && fuel.price<=1000) {
+    add(say("Combustível equivalente","Equivalent fuel cost"),money(s.distance*fuel.litres*fuel.price/100,s.currency),
+      n(Number(fuel.litres),2)+" L/100 km · "+money(Number(fuel.price),s.currency)+"/L",{private:true});
+  }
   if (s.capacity) {
     const [a,b] = s.capacity;
     add(say("Capacidade estimada","Estimated capacity"),n(a.rollingCapacityKwh)+" → "+n(b.rollingCapacityKwh)+" kWh",
@@ -99,11 +118,13 @@ export function storyCards(s, previous, fmt, fuel = {}) {
 }
 
 // Only the period, metric and translated labels reach the canvas. Never capture the page.
-export function exportMotion(card, period, partial, height) {
+export function exportMotion(card, period, partial) {
+  const height=1350;
   if (card.private || !/^\d{4}(-\d\d)?$/.test(period)) return;
   const canvas = document.createElement("canvas");
-  canvas.width=1080; canvas.height=height;
+  canvas.width=3240; canvas.height=height*3;
   const ctx=canvas.getContext("2d");
+  ctx.scale(3,3);
   const gradient=ctx.createLinearGradient(0,0,1080,height);
   gradient.addColorStop(0,"#071f23"); gradient.addColorStop(1,"#135c56");
   ctx.fillStyle=gradient; ctx.fillRect(0,0,1080,height);

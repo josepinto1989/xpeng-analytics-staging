@@ -2201,8 +2201,8 @@ export default function Dashboard({ data, tutorialActive, startingDashboardMode,
       go={row=>{
         motion.open(null);
         const groups = row.journeyId && data.journeyGroups?.length ? buildJourneyGroupView(data) : null;
-        const group = groups?.groups.find(g => g.sourceJourneys.includes(row));
-        openSearchResult({date:group?.date || row.date,type:row.chargeId?"charge":"journey",
+        const group = groups?.groups.find(g => g.sourceJourneys.some(j=>j.journeyId===row.journeyId));
+        openSearchResult({date:group?.date || row.journeyDate || row.date,type:row.chargeId?"charge":"journey",
           sourceId:group?.journeyId||row.chargeId||row.journeyId,section:row.chargeId?"charging":"journeys"});
       }}/>}{highlightsOpen && <LifetimeHighlights {...{ data, locale, t, units }} onClose={closeHighlights}/>}{searchOpen?<GlobalSearch data={data} locale={locale} t={t} units={units} onClose={closeSearch} onSelect={openSearchResult}/>:null}
   </div>;

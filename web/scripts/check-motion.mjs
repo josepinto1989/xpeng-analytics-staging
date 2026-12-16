@@ -46,35 +46,32 @@ for (const name of (process.env.MOTION_BROWSERS||"chromium,firefox,webkit").spli
       await dlg.locator(".motion-scene").waitFor();
       await shot("year");
       if(name==="chromium" && mobile){
-        await dlg.locator(".motion-controls button").nth(1).click();
+        await dlg.locator(".motion-reel").click();
         await page.waitForFunction(()=>document.querySelector(".motion-kicker span")?.textContent.startsWith("2 /"));
-        await dlg.locator(".motion-controls button").first().click();
+        await dlg.locator(".motion-reel").press("ArrowLeft");
       }
-      const buttons=dlg.locator(".motion-controls button");
-      await buttons.nth(1).click();
-      await buttons.nth(1).click();
-      await buttons.nth(2).click();
-      await buttons.nth(2).press("ArrowLeft");
+      const reel=dlg.locator(".motion-reel");
+      assert.equal(await dlg.locator(".motion-controls,.motion-actions select").count(),0);
+      assert.equal(await dlg.locator("input").first().inputValue(),"7");
+      assert.equal(await dlg.locator("input").last().inputValue(),"1.8");
+      const box=await reel.boundingBox();
+      await page.mouse.move(box.x+box.width*.8,box.y+55);
+      await page.mouse.down();
+      await page.mouse.move(box.x+box.width*.2,box.y+55);
+      await page.mouse.up();
+      assert.match(await dlg.locator(".motion-kicker span").innerText(),/^2 /);
+      await reel.press("ArrowLeft");
       assert.match(await dlg.locator(".motion-kicker span").innerText(),/^1 /);
       if(mobile)assert.equal(await dlg.locator(".motion-scene").evaluate(el=>getComputedStyle(el).animationName),"none");
       const select=dlg.locator(".motion-select select").first();
       await select.selectOption("month");
       if(await dlg.locator(".motion-select select").last().locator("option").count()>1)
         await dlg.locator(".motion-select select").last().selectOption({index:1});
-      await buttons.last().click();
+      await reel.press("End");
       await shot("month");
       const [download]=await Promise.all([page.waitForEvent("download"),dlg.locator(".motion-actions button").click()]);
       const png=await readFile(await download.path());
-      assert.equal(png.readUInt32BE(16),1080);assert.equal(png.readUInt32BE(20),1350);
-      if (name==="chromium" && mobile) {
-        for(const h of [1080,1920]){
-          await dlg.locator(".motion-actions select").selectOption(String(h));
-          const [image]=await Promise.all([page.waitForEvent("download"),dlg.locator(".motion-actions button").click()]);
-          const bytes=await readFile(await image.path());
-          assert.equal(bytes.readUInt32BE(20),h);
-          await image.saveAs(dir+"/summary-"+h+".png");
-        }
-      }
+      assert.equal(png.readUInt32BE(16),3240);assert.equal(png.readUInt32BE(20),4050);
       await select.selectOption("quality");
       await shot("quality");
       await select.selectOption("records");

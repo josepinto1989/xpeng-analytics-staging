@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, Button } from "./product-design/Primitives.jsx";
 import { storageKey } from "./environment.js";
 import { APP_VERSION } from "./version.js";
@@ -63,12 +63,15 @@ function Quality({index,fmt,advanced,tools}) {
 
 function Reel({index,period,fmt,go,locale}) {
   const {say,date}=fmt;
-  const [pos,setPos]=useState(0),[playing,play]=useState(false),[height,format]=useState(1350);
-  const [fuel,setFuel]=useState(()=> {
+  const [pos,setPos]=useState(0),[playing,play]=useState(false);
+  const gesture=useRef(null);
+  const [saved,setFuel]=useState(()=> {
     try {return JSON.parse(localStorage.getItem(storageKey("xpeng-analytics-fuel")) || "{}") || {};} catch {return {};}
   });
   const result=useMemo(()=>recap(index,period),[index,period]);
   const previous=useMemo(()=>previousMonth(index,result),[index,result]);
+  const currency=result.currency;
+  const fuel={litres:saved.litres??7,price:saved.prices?.[currency]??(currency==="EUR"?(saved.price??1.8):"")};
   const cards=storyCards(result,previous,fmt,fuel);
   const lifetime=useMemo(()=>recap(index).records,[index]);
   const last=cards.length-1, i=Math.min(pos,last), card=cards[i];
@@ -87,9 +90,31 @@ function Reel({index,period,fmt,go,locale}) {
   const month=period.length===7;
   return <>
     <p className="motion-span">{date(dates[0])} — {date(dates.at(-1))} · {status} ({dates.length}/{expected})</p>
-    <div className="motion-reel" onKeyDown={e=>{
-      if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();jump(i+(e.key==="ArrowRight"?1:-1));}
-    }}>
+    <div className="motion-reel" tabIndex={0} role="group" aria-describedby="gesture-help"
+      onKeyDown={e=>{
+        if(["ArrowLeft","ArrowRight","Home","End"," ","Enter"].includes(e.key)) e.preventDefault();
+        if(e.key==="ArrowLeft" || e.key==="ArrowRight") jump(i+(e.key==="ArrowRight"?1:-1));
+        if(e.key==="End" || e.key==="Home") jump(e.key==="End"?last:0);
+        if(e.key===" " || e.key==="Enter") {if(i===last)setPos(0);play(!playing);}
+      }}
+      onPointerDown={e=>{
+        if(!e.isPrimary || e.button!==0)return;
+        gesture.current={x:e.clientX,y:e.clientY};
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerCancel={()=>{gesture.current=null;}}
+      onPointerUp={e=>{
+        const start=gesture.current;
+        if(!start || !e.isPrimary)return;
+        gesture.current=null;
+        const dx=e.clientX-start.x,dy=e.clientY-start.y;
+        if(Math.abs(dx)>32 && Math.abs(dx)>Math.abs(dy))return jump(i+(dx<0?1:-1));
+        if(Math.hypot(dx,dy)>12)return;
+        const rect=e.currentTarget.getBoundingClientRect();
+        const point=(start.x-rect.left)/rect.width;
+        if(point<.34 || point>.66)jump(i+(point>.66?1:-1));
+        else {if(i===last)setPos(0);play(!playing);}
+      }}>
       <div className={"motion-scene tone-"+i%4} key={i} aria-live={playing?"off":"polite"}>
         <div className="motion-track" aria-hidden="true">{cards.map((c,k)=><i key={k} className={k<=i?"filled":""}/>)}</div>
         <div className="motion-kicker">XPENG ANALYTICS　/　{period}<span>{i+1} / {last+1}</span></div>
@@ -102,19 +127,12 @@ function Reel({index,period,fmt,go,locale}) {
           {Array.from({length:30},(_,k)=><path key={k} d={`M-12 ${88+k*3} C180 ${-120+k*11+i%3*25} 445 ${280-k*8} 665 ${6+k*4}`} stroke="currentColor" opacity={.17+k*.024} fill="none"/>)}
         </svg>}
       </div>
-      <div className="motion-controls">
-        <Button aria-label={say("Anterior","Previous")} disabled={!i} onClick={()=>jump(i-1)}>←</Button>
-        <Button onClick={()=>{if(i===last)setPos(0);play(!playing);}}>{playing?say("Pausar","Pause"):say("Reproduzir","Play")}</Button>
-        <Button aria-label={say("Seguinte","Next")} disabled={i===last} onClick={()=>jump(i+1)}>→</Button>
-        <Button variant="quiet" onClick={()=>jump(last)}>{say("Resumo","Summary")}</Button>
-      </div>
     </div>
+    <p id="gesture-help" className="motion-span">{say("Desliza ou toca nos lados. Centro para ","Swipe or tap the sides. Tap the centre to ")}
+      {playing?say("pausar.","pause."):say("reproduzir.","play.")}</p>
     {card.source && (card.source.journeyId||card.source.chargeId) && <Button variant="quiet" onClick={()=>go(card.source)}>{say("Abrir registo","Open record")} →</Button>}
     <div className="motion-actions">
-      <select aria-label={say("Formato da imagem","Image format")} value={height} onFocus={()=>play(false)} onChange={e=>format(Number(e.target.value))}>
-        <option value="1350">4∶5 · 1080 × 1350</option><option value="1920">9∶16 · 1080 × 1920</option><option value="1080">1∶1 · 1080 × 1080</option>
-      </select>
-      <Button variant="primary" disabled={card.private} onClick={()=>{play(false);exportMotion(card,period,status,height);}}>{say("Guardar PNG","Save PNG")}</Button>
+      {!card.private && <Button variant="primary" onClick={()=>{play(false);exportMotion(card,period,status);}}>{say("Guardar","Save")}</Button>}
     </div>
     <p className="motion-span">{say("A imagem omite datas exatas, custos, locais e identificadores.","Images omit exact dates, costs, locations and identifiers.")}</p>
     {month && !previous && <p className="motion-span">{say("Para comparar, ambos os meses precisam de cobertura diária e distância registada.","Comparison requires daily coverage and recorded distance in both months.")}</p>}
@@ -122,9 +140,9 @@ function Reel({index,period,fmt,go,locale}) {
     <details className="motion-copy" onToggle={e=>{if(e.currentTarget.open)play(false);}}>
       <summary>{say("Comparar com combustível","Compare with fuel")}</summary>
       <p>{say("Só estimamos poupança com cobertura diária, energia medida e todas as cargas com preço na mesma moeda. Usa litros e a moeda da tarifa. Valores guardados neste navegador.","Savings need daily coverage, measured energy and every charge priced in one currency. Use litres and your tariff currency. Values are saved in this browser.")}</p>
-      {["litres","price"].map(k=><label key={k}>{k==="litres"?"L/100 km":say("Preço por litro","Price per litre")+" ("+(costs.unitRate?.currency || "—")+")"}
+      {["litres","price"].map(k=><label key={k}>{k==="litres"?"L/100 km":say("Preço por litro","Price per litre")+" ("+currency+")"}
         <input type="number" step="0.01" min="0" value={fuel[k]??""} onChange={e=>{
-          const next={...fuel,[k]:e.target.value};setFuel(next);savePreference("fuel",JSON.stringify(next));setPos(0);
+          const next=k==="litres"?{...saved,litres:e.target.value}:{...saved,prices:{...saved.prices,[currency]:e.target.value}};setFuel(next);savePreference("fuel",JSON.stringify(next));setPos(0);
         }}/></label>)}
     </details>
   </>;
@@ -141,8 +159,8 @@ export function MotionDialog({mode,open,index,fmt,advanced,tools,go,t,locale}) {
   return <Modal id="motion" open onClose={()=>open(null)} title={labels[mode]} closeLabel={t("close")} className="motion-dialog" closeOnBackdrop>
     {mode==="news" ? <div className="motion-copy">
       <h3>XPENG Analytics · {APP_VERSION}</h3>
-      <p>{say("Revê o ano ou o mês, descobre os teus recordes e guarda um resumo em imagem. Encontra as histórias na Visão geral.","Replay your year or month, discover personal records and save an image summary. Find your stories in Overview.")}</p>
-      <p>{say("Abertura de históricos otimizada, comparação móvel mais legível e um centro para identificar lacunas nos dados.","Faster history loading, clearer mobile comparisons and a new place to check coverage gaps.")}</p>
+      <p>{say("Desliza pelas histórias e guarda a imagem em alta resolução. Nos recordes, consulta velocidade, força G e o tempo estimado dos 0 aos 100 km/h.","Swipe through stories and save high-resolution images. View speed, G-force and estimated 0–100 km/h times in personal records.")}</p>
+      <p>{say("Novas moedas THB e AUD. Combustível de referência ajustável de 7 L/100 km e 1,80 €/L.","THB and AUD support. Editable fuel defaults of 7 L/100 km and €1.80/L.")}</p>
       <p>{say("Sem migração manual. Usa uma cópia do teu histórico. O Google Drive está desativado nesta beta.","No manual migration. Use a copy of your history. Google Drive is disabled in this beta.")}</p>
       <div className="motion-actions"><a href="https://github.com/josepinto1989/xpeng-analytics-staging/blob/main/docs/3.1/RELEASE.md" target="_blank" rel="noreferrer">{say("Notas da versão","Release notes")}</a><SupportLink t={t}/></div>
       <Button variant="primary" onClick={()=>open("year")}>{say("Explorar","Explore")} →</Button>
@@ -158,8 +176,11 @@ export function MotionDialog({mode,open,index,fmt,advanced,tools,go,t,locale}) {
           {records.map(r=>{
             const link=r.source.chargeId||r.source.journeyId;
             const Tag=link?"button":"div";
-            return <Tag key={r.key} className="motion-record" onClick={link?()=>go(r.source):undefined}><span>{r.title}<small>{r.note}</small></span><strong>{r.value}{link?" ↗":""}</strong></Tag>;
+            return <Tag key={r.key} className="motion-record" onClick={link?()=>go(r.source):undefined}><span>{r.title}<small>{r.note}</small>{r.comparison && <small>{r.comparison}</small>}</span><strong>{r.value}{link?" ↗":""}</strong></Tag>;
           })}
+          {records.some(r=>r.key==="sprint") && <p>{say("0–100 km/h estimado a partir de uma leitura até 5 km/h. A amostragem e as condições podem alterar a comparação.","0–100 km/h estimated from a reading of up to 5 km/h. Sampling and conditions can affect the comparison.")} {index.ownership.ownership.vehicleProfile?.variantId && records.some(r=>r.comparison) ?
+            <a href={recap(index).variant.sourceUrl} target="_blank" rel="noreferrer">{say("Ficha XPENG","XPENG specifications")}</a> :
+            say("Seleciona a versão exata nas definições para comparar.","Select the exact variant in settings to compare.")}</p>}
           {!records.length && <p>{say("Ainda não há registos elegíveis.","No qualifying records yet.")}</p>}
         </div> : period ? <Reel key={period} {...{index,period,fmt,go,locale}}/> : <p>{say("Importa viagens ou cargas para começar.","Import journeys or charges to start.")}</p>}
     </>}

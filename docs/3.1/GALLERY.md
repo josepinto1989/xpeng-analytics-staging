@@ -15,3 +15,9 @@ Histórico sintético de 730 dias. Simples em português, tema claro, 360 × 800
 ![Ano em milhas](gallery/advanced-year.png)
 
 [Visão geral](gallery/advanced-overview.png) · [Mês](gallery/advanced-month.png) · [Recordes](gallery/advanced-records.png) · [Qualidade](gallery/advanced-quality.png) · [Novidades](gallery/advanced-news.png)
+
+## Beta 2 · Registos de desempenho
+
+Exemplo sintético adicional com uma viagem e variante G6 configurada.
+
+![Comparação com a referência XPENG](gallery/performance.png)

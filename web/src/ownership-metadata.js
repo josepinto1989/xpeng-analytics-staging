@@ -8,7 +8,7 @@ const text = (value, max = 80) => String(value ?? "").trim().slice(0, max);
 const rows = (value) => Array.isArray(value) ? value : [];
 const allowedJourneyKinds = new Set(["personal", "business", "commute", "custom"]);
 const allowedChargeCategories = new Set(["home", "work", "public", "custom"]);
-const allowedCurrencies = new Set(["EUR", "GBP", "USD", "NOK", "SEK", "DKK", "CHF", "PLN", "CZK"]);
+const allowedCurrencies = new Set(["EUR", "GBP", "USD", "NOK", "SEK", "DKK", "CHF", "PLN", "CZK", "THB", "AUD"]);
 const allowedTariffCategories = new Set(["all", ...allowedChargeCategories]);
 const allowedReminderTypes = new Set(["maintenance", "tyres", "inspection", "insurance", "odometer"]);
 const allowedVehicleVariant = (value) => /^[a-z0-9-]{1,80}$/.test(String(value || "")) ? String(value) : "";

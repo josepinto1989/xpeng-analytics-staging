@@ -1,3 +1,4 @@
+import { vehicleVariant } from "./vehicle-catalog.js";
 import { ownershipMaps } from "./ownership-metadata.js";
 import { chargingCosts } from "./simple-dashboard-model.js";
 import { buildCoverageCalendar } from "./data-coverage.js";
@@ -108,7 +109,19 @@ export function recap(index, period = "") {
     const key = d.date.slice(0,7);
     byMonth.set(key, {date:key,distanceKm:(byMonth.get(key)?.distanceKm || 0)+d.distanceKm});
   }
+  // Use measured segment peaks, never combine extrema recorded at different times.
+  const journeyByTrip = new Map(journeys.flatMap(j => (j.tripIds || []).map(id => [id,j])));
+  const samples = trips.filter(t => plausible(t) && !t.gapCount && t.durationMinutes >= .5)
+    .map(t => {
+      const parent = journeyByTrip.get(t.tripId);
+      return {...t, journeyId:parent?.journeyId, journeyDate:parent?.date};
+    });
+  const forces = samples.flatMap(t => ["maxAccelerationG","maxBrakingG","maxLateralG"]
+    .filter(axis=>between(t[axis],.001,1.6)).map(axis=>({...t,axis,g:t[axis]})));
   const records = {
+    speed: best(samples.filter(t=>between(t.maxSpeedKmh,1,220)),"maxSpeedKmh"),
+    sprint: best(samples.filter(t=>t.maxSpeedKmh>=100 && between(t.zeroToHundredSeconds,2,30)),"zeroToHundredSeconds",-1),
+    force: best(forces,"g"),
     day: best(reliableDays,"distanceKm"),
     longest: best(eligible,"distanceKm"),
     duration: best(eligible,"durationMinutes"),
@@ -131,6 +144,8 @@ export function recap(index, period = "") {
   const capacity = select(index.health).filter(h => between(h.rollingCapacityKwh,45,100)).sort((a,b) => a.date.localeCompare(b.date));
   const costs = chargingCosts(charges,index.ownership);
   return { period, dates, days, expected, complete, journeys:journeys.length, charges:charges.length, distance, seconds,
+    variant:vehicleVariant(index.ownership.ownership.vehicleProfile?.variantId),
+    currency:costs.unitRate?.currency || (costs.totals.size===1 ? [...costs.totals.keys()][0] : index.ownership.activeTariff?.currency) || "EUR",
     records, costs, ac:charges.filter(c=>c.chargeType==="AC").length, dc:charges.filter(c=>c.chargeType==="DC").length,
     used:allEnergy ? sum(trips,"energyUsedKwh") : null, regen:allEnergy ? sum(trips,"regeneratedKwh") : null,
     net, consumption:net != null && distance > 0 ? 100*net/distance : null,

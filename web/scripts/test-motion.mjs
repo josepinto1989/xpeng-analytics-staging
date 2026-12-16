@@ -49,3 +49,25 @@ assert.equal(bad.records.efficient.journeyId,"j4");
 assert.equal(bad.records.peak.maxPowerKw,11);
 assert.equal(bad.records.longest.distanceKm,50);
 console.log("Motion: periods, gaps, energy, range, pricing, outliers, units and export model passed");
+
+const performanceTrip={...trips[5],maxSpeedKmh:145,maxAccelerationG:.42,maxLateralG:.53,maxBrakingG:.49,zeroToHundredSeconds:6.44};
+for(const [variantId,expected] of [["g6-2025-long","0.26 s faster"],["g9-2024-performance","2.54 s slower"],["custom",undefined]]) {
+  const snapshot={trips:[performanceTrip,{...trips[6],maxSpeedKmh:215,zeroToHundredSeconds:2,gapCount:1}],
+    journeys:[journeys[5]],ownership:{vehicleProfile:{variantId}}};
+  const cards=recordsFor(recap(motionIndex(snapshot)),fmt);
+  const sprint=cards.find(c=>c.key==="sprint");
+  assert.equal(sprint.source.journeyId,"j5");
+  assert.equal(sprint.source.date,days[5]);
+  if(expected) assert.ok(sprint.comparison.endsWith(expected));
+  else assert.equal(sprint.comparison,undefined);
+  assert.equal(cards.find(c=>c.key==="force").value,"0.53 g");
+  assert.equal(cards.find(c=>c.key==="speed").value,"90.1 mph");
+}
+for(const currency of ["THB","AUD","USD","EUR"]) {
+  const ownership={...data.ownership,tariffs:[{...data.ownership.tariffs[0],currency,pricePerKwh:2}]};
+  const month=recap(motionIndex({...data,ownership}),"2024-02");
+  assert.equal(month.currency,currency);
+  assert.equal(month.costs.totals.get(currency),1160);
+}
+assert.ok(storyCards(feb,null,fmt,{litres:7,price:1.8}).some(c=>c.private && c.value.includes("182.70")));
+console.log("Motion performance records, manufacturer deltas, currencies and fuel passed");
