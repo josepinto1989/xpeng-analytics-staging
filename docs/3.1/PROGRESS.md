@@ -49,3 +49,6 @@ Staging 09fcde8. GitHub Actions Quality 49796256200 e Pages 49796256280 concluí
 ## Candidato 3.1.0-rc.1
 
 Beta 3 aprovada. Confirmada a base cc2e6fb. Corrigidos totais por moeda, energia incompleta e tarifas em branco. Adicionados detalhe da poupança e testes de reabertura e comparação. Validações locais em VALIDATION.md. Próximo passo — verificar Quality, Pages e o staging publicado.
+
+## Candidato publicado apenas no staging
+075e80f confirmado online, HTTP 200, versão 3.1.0-rc.1. Quality 49801206130 e Pages 49801206070 concluídos com sucesso. Perfil isolado com 730 dias sintéticos, Neste dia, resumo integral, marcos e recuperação só de leitura. Sem erros de página, pedidos externos ou cliente OAuth observados. Chaves locais isoladas. Produção confirmada em cc2e6fb. Aguardar autorização antes de qualquer lançamento. Teste pessoal do Drive reservado para o fim.
