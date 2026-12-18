@@ -1,3 +1,4 @@
+import { chargingCosts, chargeDate, costCoverage, costPerHundred, costTotals } from "./charging-costs.js";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { consumptionUnit, consumptionValue, distanceUnit, distanceValue, speedUnit, speedValue } from "./units.js";
 import { consumptionForDays } from "./dashboard-metrics.js";
@@ -83,16 +84,36 @@ export async function downloadReportPdf({ data, locale, t, startDate, endDate, e
   const journeys = safe(data.journeys).filter(inside);
   const trips = safe(data.trips).filter(inside);
   const charges = safe(data.charges).filter(inside).slice().sort((a, b) => String(a.startedAtUtc).localeCompare(String(b.startedAtUtc)));
-  const hasPrice = Number.isFinite(energyPrice) && energyPrice >= 0;
+  const ownership = ownershipMaps(data.ownership);
+  const costs = chargingCosts(charges, ownership, energyPrice, currency);
+  const costLabel = costs.simulated ? t("simulatedCost") : t("reportEstimatedCost");
+  const byDay = new Map(), byCategory = new Map();
+  function group(map, key, entry) {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(entry);
+  }
+  for (const entry of costs.entries) {
+    group(byDay, chargeDate(entry.charge), entry);
+    group(byCategory, ownership.charges.get(entry.charge.chargeId)?.category || "unlabelled", entry);
+  }
+  // ISO codes also work with the PDF's built-in Latin font.
+  const money = (amount, code) => code === "EUR" ? formatMoney(amount, locale, code)
+    : new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)
+      + (code || amount ? " " + (code || t("noCurrency")) : "");
+  const costText = summary => {
+    if (!summary.priced) return "-";
+    if (summary.totals.size > 1) return t("multipleCurrencies");
+    const amount = money(summary.cost, summary.totals.keys().next().value);
+    return summary.priced === summary.count ? amount : amount + " (" + summary.priced + "/" + summary.count + ")";
+  };
   const distance = total(daily, "distanceKm");
   const wallEnergy = total(charges, "wallEnergyKwh");
   const batteryEnergy = total(charges, "batteryEnergyKwh");
   const losses = total(charges, "lossKwh");
-  const estimatedCost = hasPrice ? wallEnergy * energyPrice : null;
   const displayDistance = distanceValue(distance, units.system);
   const distanceLabel = distanceUnit(units.system);
   const consumptionLabel = consumptionUnit(units.system);
-  const costPer100 = hasPrice && displayDistance ? estimatedCost / displayDistance * 100 : null;
+  const costPer100 = costPerHundred(costs, displayDistance);
   const consumption = consumptionForDays(daily);
   const consumptionTitle = t(units.system === "imperial" ? "drivingEfficiency" : "averageConsumption");
   const efficiency = wallEnergy ? batteryEnergy / wallEnergy * 100 : null;
@@ -104,7 +125,6 @@ export async function downloadReportPdf({ data, locale, t, startDate, endDate, e
   const acEnergy = total(charges.filter((row) => row.chargeType === "AC"), "batteryEnergyKwh");
   const dcEnergy = total(charges.filter((row) => row.chargeType === "DC"), "batteryEnergyKwh");
   const peakChargingPower = charges.reduce((peak, row) => Math.max(peak, number(row.maxPowerKw)), 0) || null;
-  const ownership = ownershipMaps(data.ownership);
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(clean(t("reportPdfTitle")));
@@ -157,8 +177,8 @@ export async function downloadReportPdf({ data, locale, t, startDate, endDate, e
     [consumptionTitle, `${formatNumber(consumptionValue(consumption, units.system), locale)} ${consumptionLabel}`],
     [t("charges"), formatNumber(charges.length, locale, 0)],
     [t("gridEnergy"), `${formatNumber(wallEnergy, locale)} kWh`],
-    [t("reportEstimatedCost"), hasPrice ? formatMoney(estimatedCost, locale, currency) : t("reportNotProvided")],
-    [`${t("reportCostPer100")} ${distanceLabel}`, hasPrice ? `${formatMoney(costPer100, locale, currency)} / 100 ${distanceLabel}` : t("reportNotProvided")],
+    [costLabel, costText(costs)],
+    [`${t("reportCostPer100")} ${distanceLabel}`, costPer100 != null ? `${money(costPer100, costs.totals.keys().next().value)} / 100 ${distanceLabel}` : t("reportNotProvided")],
   ];
   const gap = 10;
   const cardWidth = (CONTENT_WIDTH - gap) / 2;
@@ -205,9 +225,8 @@ export async function downloadReportPdf({ data, locale, t, startDate, endDate, e
 
   page.drawRectangle({ x: MARGIN, y: y - 42, width: CONTENT_WIDTH, height: 42, color: COLORS.amberSoft });
   y -= 13;
-  drawWrapped(hasPrice
-    ? `${t("reportCostBasis")}: ${formatMoney(energyPrice, locale, currency)}/kWh. ${t("reportDisclaimer")}`
-    : `${t("reportPriceMissing")} ${t("reportDisclaimer")}`,
+  const price = costs.simulated ? " · " + formatNumber(energyPrice, locale, 8) + " " + currency + "/kWh" : "";
+  drawWrapped(costCoverage(costs,t) + price + ". " + t("reportDisclaimer"),
   { x: MARGIN + 12, width: CONTENT_WIDTH - 24, size: 8, lineHeight: 11, color: COLORS.muted });
   y -= 22;
 
@@ -250,32 +269,42 @@ export async function downloadReportPdf({ data, locale, t, startDate, endDate, e
     y -= 18;
   };
 
+  if (costs.totals.size > 1) {
+    drawTable(t("totalEstimatedCost"), t("multipleCurrencies"),
+      [t("tariffCurrency"), costLabel],
+      [...costs.totals].map(([code, amount]) => [code || t("noCurrency"), money(amount, code)]), [180, 331]);
+  }
+  const days = new Map(daily.map(row => [chargeDate(row), row]));
+  for (const date of byDay.keys()) if (!days.has(date)) days.set(date, { date });
   drawTable(
     t("reportDailyBreakdown"),
     t("reportDailyBreakdownHelp"),
-    [t("date"), t("distance"), t("used"), consumptionTitle, t("gridEnergy"), t("reportEstimatedCost")],
-    daily.map((row) => [
-      formatDate(row.date, locale),
-      `${formatNumber(distanceValue(row.distanceKm, units.system), locale)} ${distanceLabel}`,
-      `${formatNumber(row.energyUsedKwh, locale)} kWh`,
-      `${formatNumber(consumptionValue(row.consumptionKwh100, units.system), locale)} ${consumptionLabel}`,
-      `${formatNumber(row.wallEnergyKwh, locale)} kWh`,
-      hasPrice ? formatMoney(number(row.wallEnergyKwh) * energyPrice, locale, currency) : "-",
-    ]),
+    [t("date"), t("distance"), t("used"), consumptionTitle, t("gridEnergy"), costLabel],
+    [...days.keys()].sort().map(date => {
+      const row = days.get(date), entries = byDay.get(date) || [];
+      return [
+        formatDate(date, locale),
+        row.distanceKm == null ? "-" : formatNumber(distanceValue(row.distanceKm, units.system), locale) + " " + distanceLabel,
+        formatNumber(row.energyUsedKwh, locale) + " kWh",
+        formatNumber(consumptionValue(row.consumptionKwh100, units.system), locale) + " " + consumptionLabel,
+        formatNumber(row.wallEnergyKwh, locale) + " kWh",
+        costText(costTotals(entries)),
+      ];
+    }),
     [73, 71, 74, 100, 88, 105],
   );
 
   drawTable(
     t("reportChargingDetails"),
     t("reportChargingDetailsHelp"),
-    [t("date"), t("chargeType"), t("duration"), t("batteryEnergy"), t("gridEnergy"), t("reportEstimatedCost")],
-    charges.map((row) => [
+    [t("date"), t("chargeType"), t("duration"), t("batteryEnergy"), t("gridEnergy"), costLabel],
+    costs.entries.map(({charge: row, amount, currency}) => [
       formatDate(row.date || row.startedAtUtc, locale),
       clean(row.chargeType || "-"),
       formatDuration(row.durationMinutes, t),
-      `${formatNumber(row.batteryEnergyKwh, locale)} kWh`,
-      `${formatNumber(row.wallEnergyKwh, locale)} kWh`,
-      hasPrice ? formatMoney(number(row.wallEnergyKwh) * energyPrice, locale, currency) : "-",
+      formatNumber(row.batteryEnergyKwh, locale) + " kWh",
+      formatNumber(row.wallEnergyKwh, locale) + " kWh",
+      amount == null ? "-" : money(amount, currency),
     ]),
     [73, 55, 82, 94, 88, 119],
   );
@@ -288,8 +317,13 @@ export async function downloadReportPdf({ data, locale, t, startDate, endDate, e
     [76, 92, 135, 96, 112],
   );
 
-  const categoryTotals=["home","work","public","custom"].map((category)=>{const categoryRows=charges.filter((row)=>ownership.charges.get(row.chargeId)?.category===category);return [t(`chargeCategory_${category}`),`${categoryRows.length}`,`${formatNumber(total(categoryRows,"wallEnergyKwh"),locale)} kWh`,hasPrice?formatMoney(total(categoryRows,"wallEnergyKwh")*energyPrice,locale,currency):"-"];}).filter((row)=>row[1]!=="0");
-  drawTable(t("chargingByLocation"),t("chargingByLocationHelp"),[t("classification"),t("sessions"),t("gridEnergy"),t("reportEstimatedCost")],categoryTotals,[130,90,135,156]);
+  const categoryTotals = [...byCategory].map(([category, entries]) => [
+    t(category === "unlabelled" ? category : "chargeCategory_" + category),
+    String(entries.length),
+    formatNumber(total(entries.map(entry => entry.charge), "wallEnergyKwh"), locale) + " kWh",
+    costText(costTotals(entries)),
+  ]);
+  drawTable(t("chargingByLocation"),t("chargingByLocationHelp"),[t("classification"),t("sessions"),t("gridEnergy"),costLabel],categoryTotals,[130,90,135,156]);
 
   if(includeMonthly&&daily.length){
     addPage(); sectionTitle(t("automaticMonthlySummary"),t("includeMonthlySummaryHelp"));
@@ -297,7 +331,7 @@ export async function downloadReportPdf({ data, locale, t, startDate, endDate, e
     page.drawLine({start:{x:MARGIN,y:y-170},end:{x:PAGE[0]-MARGIN,y:y-170},thickness:.6,color:COLORS.line});
     shown.forEach((row,index)=>{const height=number(row.distanceKm)/maxDistance*145;page.drawRectangle({x:MARGIN+index*barWidth+1,y:y-170,width:Math.max(1,barWidth-2),height,color:COLORS.mint});});
     y-=196;
-    drawWrapped(`${t("distance")}: ${formatNumber(displayDistance,locale)} ${distanceLabel} · ${consumptionTitle}: ${formatNumber(consumptionValue(consumption,units.system),locale)} ${consumptionLabel} · ${t("reportEstimatedCost")}: ${hasPrice?formatMoney(estimatedCost,locale,currency):t("reportNotProvided")}`,{size:9,font:bold,color:COLORS.ink});
+    drawWrapped(`${t("distance")}: ${formatNumber(displayDistance,locale)} ${distanceLabel} · ${consumptionTitle}: ${formatNumber(consumptionValue(consumption,units.system),locale)} ${consumptionLabel} · ${costLabel}: ${costText(costs)}`,{size:9,font:bold,color:COLORS.ink});
   }
 
   if(includeHighlights){

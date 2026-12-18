@@ -1,13 +1,14 @@
 import { consumptionForDays, estimatedRangeFor, hasValue, inDateRange, medianValue, records, shiftDay, total } from "./dashboard-metrics.js";
 import { summarisePeriod } from "./period-comparison.js";
 import { consumptionValue, displayChange } from "./units.js";
-import { chargeCostFromMaps, ownershipMaps, OWNERSHIP_COST_TYPES } from "./ownership-metadata.js";
+import { chargingCosts, chargeDate } from "./charging-costs.js";
+import { ownershipMaps, OWNERSHIP_COST_TYPES } from "./ownership-metadata.js";
 
 export const batteryExposureFields = ["socSeconds", "lowSocSeconds", "highSocSeconds", "temperatureSeconds", "coldSeconds", "hotSeconds"];
 
 export function batteryLifetime(data, range, capacity) {
   const daily = records(data.daily).filter((row) => inDateRange(row.date, range));
-  const charges = records(data.charges).filter((row) => inDateRange(row.date, range));
+  const charges = records(data.charges).filter((row) => inDateRange(chargeDate(row), range));
   const exposure = records(data.battery?.daily).filter((row) => inDateRange(row.date, range) && hasValue(row.socSeconds));
   const batteryKwh = charges.some((row) => hasValue(row.batteryEnergyKwh)) ? total(charges, "batteryEnergyKwh") : null;
   return {
@@ -86,13 +87,13 @@ export function ownershipTotals(data, range, currency, capital) {
   const maps = ownershipMaps(data.ownership), ownership = maps.ownership;
   const ledger = ownership.ownershipCosts.filter((row) => row.currency === currency && inDateRange(row.date, range));
   const daily = records(data.daily).filter((row) => inDateRange(row.date, range));
-  const charges = records(data.charges).filter((row) => inDateRange(row.date, range));
-  const tariffCosts = charges.map((row) => chargeCostFromMaps(row, maps));
-  const priced = tariffCosts.filter((row) => row.cost != null && (row.tariff?.currency === currency || (!row.tariff && row.cost === 0)));
+  const charges = records(data.charges).filter((row) => inDateRange(chargeDate(row), range));
+  const { entries } = chargingCosts(charges, maps);
+  const priced = entries.filter(row => row.amount != null && (row.currency === currency || (!row.currency && row.amount === 0)));
   const amounts = Object.fromEntries(OWNERSHIP_COST_TYPES
     .map((kind) => [kind, total(ledger.filter((row) => row.kind === kind), "amount")]));
   const manualEnergy = ledger.some((row) => row.kind === "energy");
-  if (!manualEnergy) amounts.energy = total(priced, "cost");
+  if (!manualEnergy) amounts.energy = total(priced, "amount");
   const cost = amounts[capital] + amounts.insurance + amounts.maintenance + amounts.tyres + amounts.energy + amounts.finance;
   const distanceKm = total(daily, "distanceKm");
   const hasCosts = ledger.some((row) => row.kind === capital || !["purchase", "depreciation"].includes(row.kind)) || priced.length > 0;

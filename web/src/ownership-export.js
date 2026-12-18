@@ -1,4 +1,5 @@
-import { chargeCostBreakdown, ownershipMaps } from "./ownership-metadata.js";
+import { chargingCosts } from "./charging-costs.js";
+import { chargeCostFromMaps, ownershipMaps } from "./ownership-metadata.js";
 
 const csv = (value) => {
   if (value == null || (typeof value === "number" && !Number.isFinite(value))) return '""';
@@ -26,18 +27,25 @@ function dateRange(records) {
   return dates.length ? `${dates[0]}-to-${dates.at(-1)}` : "empty";
 }
 
-export function buildOwnershipCsv(data, { startDate = "", endDate = "" } = {}) {
+export function buildOwnershipCsv(data, { startDate = "", endDate = "", energyPrice = null, currency } = {}) {
   const inside = (row) => { const date=String(row?.date||row?.startedAtUtc||"").slice(0,10); return date&&(!startDate||date>=startDate)&&(!endDate||date<=endDate); };
   const maps = ownershipMaps(data?.ownership);
   const header = ["record_type","id","date","start_time","end_time","classification","custom_label","origin","destination","purpose","comment","charge_type","distance_km","duration_minutes","consumption_kwh_100","battery_energy_kwh","grid_energy_kwh","estimated_cost","currency","cost_source"];
   const records = [header];
   rows(data?.journeys).filter(inside).forEach((row) => { const tag=maps.journeys.get(row.journeyId); records.push(["journey",row.journeyId,String(row.date||row.startedAtUtc).slice(0,10),row.startedAtUtc,row.endedAtUtc,tag?.kind||"unlabelled",tag?.label||"",tag?.origin||"",tag?.destination||"",tag?.purpose||"",tag?.comment||"","",row.distanceKm,row.durationMinutes,row.consumptionKwh100,"","","","",""]); });
-  rows(data?.charges).filter(inside).forEach((row) => { const tag=maps.charges.get(row.chargeId),result=chargeCostBreakdown(row,data?.ownership); records.push(["charge",row.chargeId,String(row.date||row.startedAtUtc).slice(0,10),row.startedAtUtc,row.endedAtUtc,tag?.category||"unlabelled",tag?.label||"","","","","",row.chargeType,"","","",row.batteryEnergyKwh,row.wallEnergyKwh,result.cost==null?"":result.cost.toFixed(2),result.tariff?.currency||"",result.source]); });
+  const charges = rows(data?.charges).filter(inside);
+  const { entries } = chargingCosts(charges, maps, energyPrice, currency);
+  for (const { charge: row, amount, currency: code, source } of entries) {
+    const tag = maps.charges.get(row.chargeId);
+    records.push(["charge",row.chargeId,String(row.date||row.startedAtUtc).slice(0,10),row.startedAtUtc,row.endedAtUtc,
+      tag?.category||"unlabelled",tag?.label||"","","","","",row.chargeType,"","","",row.batteryEnergyKwh,
+      row.wallEnergyKwh,amount==null?"":amount.toFixed(2),code,source]);
+  }
   return records.map((record) => record.map(csv).join(",")).join("\r\n");
 }
 
 export function downloadOwnershipCsv(data, options = {}) {
-  downloadCsv(buildOwnershipCsv(data, options), `xpeng-usage-${options.startDate||"all"}-${options.endDate||"all"}.csv`);
+  downloadCsv(buildOwnershipCsv(data, options), `xpeng-usage-${Number.isFinite(options.energyPrice)?"simulation-":""}${options.startDate||"all"}-${options.endDate||"all"}.csv`);
 }
 
 export function buildJourneysCsv(journeys, ownership = {}) {
@@ -61,7 +69,7 @@ export function buildChargingCsv(charges, ownership = {}) {
   const maps = ownershipMaps(ownership);
   const header = ["charge_id","date","started_at_utc","ended_at_utc","charge_type","category","custom_label","duration_minutes","soc_start_pct","soc_end_pct","soc_gain_pct","battery_energy_kwh","grid_energy_kwh","loss_kwh","efficiency_pct","maximum_power_kw","average_power_kw","battery_temperature_start_c","battery_temperature_end_c","battery_temperature_max_c","odometer_km","displayed_range_start_km","displayed_range_end_km","displayed_range_added_km","estimated_cost","currency","cost_source","tariff"];
   const records = rows(charges).map((row) => {
-    const metadata = maps.charges.get(row.chargeId) || {}, cost = chargeCostBreakdown(row, ownership);
+    const metadata = maps.charges.get(row.chargeId) || {}, cost = chargeCostFromMaps(row, maps);
     const socGain = finite(row.socStartPct) && finite(row.socEndPct) ? Number(row.socEndPct) - Number(row.socStartPct) : null;
     const rangeAdded = finite(row.rangeStartKm) && finite(row.rangeEndKm) ? Number(row.rangeEndKm) - Number(row.rangeStartKm) : null;
     return [row.chargeId,row.date||String(row.startedAtUtc||"").slice(0,10),row.startedAtUtc,row.endedAtUtc,row.chargeType||"",metadata.category||"unlabelled",metadata.label||"",rounded(row.durationMinutes,1),rounded(row.socStartPct,1),rounded(row.socEndPct,1),rounded(socGain,1),rounded(row.batteryEnergyKwh),rounded(row.wallEnergyKwh),rounded(row.lossKwh),rounded(row.efficiencyPct,1),rounded(row.maxPowerKw,1),rounded(row.avgPowerKw,1),rounded(row.batteryTempStartC,1),rounded(row.batteryTempEndC,1),rounded(row.batteryTempMaxC,1),rounded(row.odometerKm,1),rounded(row.rangeStartKm,1),rounded(row.rangeEndKm,1),rounded(rangeAdded,1),cost.cost==null?"":rounded(cost.cost,2),cost.tariff?.currency||"",cost.source,cost.tariff?.name||""];

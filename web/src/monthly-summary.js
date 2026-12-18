@@ -1,3 +1,5 @@
+import { chargingCosts } from "./charging-costs.js";
+import { ownershipMaps } from "./ownership-metadata.js";
 import { consumptionForDays, efficiencyForCharges, medianValue } from "./dashboard-metrics.js";
 
 const rows = (value) => Array.isArray(value) ? value : [];
@@ -21,7 +23,7 @@ function monthRows(data, month) {
   return { daily, journeys, charges, parking, health, batteryDaily };
 }
 
-function buildMonth(data, month, energyPrice) {
+function buildMonth(data, month, energyPrice, maps) {
   const source = monthRows(data, month), observedDates = new Set();
   for (const row of source.daily) if (row?.date) observedDates.add(String(row.date).slice(0, 10));
   for (const row of source.batteryDaily) if (row?.date) observedDates.add(String(row.date).slice(0, 10));
@@ -29,6 +31,7 @@ function buildMonth(data, month, energyPrice) {
   const distanceKm = sum(source.daily, "distanceKm");
   const wallEnergyKwh = sum(source.charges, "wallEnergyKwh"), batteryEnergyKwh = source.charges.some(row => row.batteryEnergyKwh === null) ? null : sum(source.charges, "batteryEnergyKwh");
   const gpsJourneys = source.journeys.filter((row) => rows(row?.gps?.segments).length > 0).length;
+  const costs = chargingCosts(source.charges, maps, energyPrice, maps.activeTariff?.currency);
   const observedDays = observedDates.size;
   return {
     month,
@@ -44,7 +47,8 @@ function buildMonth(data, month, energyPrice) {
     wallEnergyPerObservedDay: observedDays ? wallEnergyKwh / observedDays : null,
     batteryEnergyKwh,
     chargingEfficiencyPct: efficiencyForCharges(source.charges),
-    estimatedCost: finite(energyPrice) && Number(energyPrice) >= 0 ? wallEnergyKwh * Number(energyPrice) : null,
+    estimatedCost: costs.cost,
+    costs: { totals: costs.totals, priced: costs.priced, count: costs.count, simulated: costs.simulated },
     parkedEnergyKwh: sum(source.parking, "energyKwh"),
     parkedLossPctPerDay: medianValue(source.parking.filter((row) => Number(row?.durationHours) >= 6 && finite(row?.socLossPerDay)).map((row) => row.socLossPerDay)),
     estimatedCapacityKwh: medianValue(source.health.map((row) => row?.rollingCapacityKwh ?? row?.capacityKwh)),
@@ -93,7 +97,8 @@ export function buildMonthlySummaries(data, { energyPrice = null, system = "metr
   rows(data?.battery?.parking).forEach((row) => add(row?.startedAtUtc));
   rows(data?.battery?.history).forEach((row) => add(row?.date));
   rows(data?.battery?.daily).forEach((row) => add(row?.date));
-  const summaries = [...months].sort().map((month) => buildMonth(data, month, energyPrice));
+  const maps = ownershipMaps(data?.ownership);
+  const summaries = [...months].sort().map((month) => buildMonth(data, month, energyPrice, maps));
   return summaries.map((summary, index) => {
     const candidate = summaries[index - 1], previous = candidate?.month === previousCalendarMonth(summary.month) ? candidate : null;
     return { ...summary, comparison: comparison(summary, previous, system), previousMonth: previous?.month || null };

@@ -1,3 +1,4 @@
+import { formatChargingCostTotals } from "./charging-costs.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { assessDataProtection } from "./data-protection.js";
 import { detectPersonalAnomalies } from "./anomaly-detection.js";
@@ -69,7 +70,7 @@ function DataStatus({ data, drive, persistence, locale, t, onOpen }) {
 
 function Overview({ story, model, data, costs, locale, t, units, drive, persistence, openPage, openRecord, openAdvanced, renderDistance, renderVehicle }) {
   const system = units.system;
-  const totals = [...costs.totals].map(([currency, value]) => currencyText(value, currency, locale));
+  const totals = formatChargingCostTotals(costs.totals, locale, t("noCurrency"));
   const costNote = costs.priced < model.charges.length
     ? interpolate(t("v3PricedCount"), { count: costs.priced, total: model.charges.length }) + (locale==="pt-PT"?" · Tarifas em O meu carro":" · Tariffs in My Car") : null;
   const observations = useMemo(() => detectPersonalAnomalies(data).anomalies, [data.daily, data.charges, data.battery]);
@@ -104,7 +105,7 @@ function Overview({ story, model, data, costs, locale, t, units, drive, persiste
           <dd><Trend label={t("distance")} delta={distanceChange} metric="distance" locale={locale} t={t}/></dd></div>
         <div><dt>{t(system === "imperial" ? "drivingEfficiency" : "averageConsumption")}</dt><dd>{metricValue(measure(model.consumption == null ? null : consumptionValue(model.consumption, system), consumptionUnit(system), locale))}</dd></div>
         <div><dt>{t("chargedEnergy")}</dt><dd>{metricValue(measure(model.chargedEnergy, "kWh", locale))}</dd></div>
-        <div><dt>{t("estimatedChargingCost")}</dt><dd>{metricValue(totals.length ? totals.join(" / ") : "—")}</dd>{costNote && <dd className="pd-context">{costNote}</dd>}</div>
+        <div><dt>{t("estimatedChargingCost")}</dt><dd>{metricValue(totals)}</dd>{costNote && <dd className="pd-context">{costNote}</dd>}</div>
         <div><dt>{t("v3Range")}</dt><dd>{metricValue(measure(model.estimatedRange == null ? null : distanceValue(model.estimatedRange, system), distanceUnit(system), locale))}</dd><dd className="pd-context">{t("v3FullCharge")}</dd></div>
       </dl>
     </section>
@@ -255,7 +256,7 @@ function Charging({ model, data, ownership, costs, locale, t, state, openAdvance
   const typical = selected && ["AC", "DC"].includes(selected.chargeType)
     ? comparedWithTypical(selected, data.charges, "durationMinutes", "chargeId", "chargeType") : null;
   const cost = costs.costs.get(selected?.chargeId);
-  const costLabel = cost?.amount === 0 ? t("freeCharge") : cost?.currency ? currencyText(cost.amount, cost.currency, locale) : (locale==="pt-PT"?"— · Tarifas em O meu carro":"— · Tariffs in My Car");
+  const costLabel = cost?.amount === 0 ? t("freeCharge") : cost ? formatChargingCostTotals(new Map([[cost.currency,cost.amount]]),locale,t("noCurrency")) : (locale==="pt-PT"?"— · Tarifas em O meu carro":"— · Tariffs in My Car");
   return <>
     <div className="simple-filters">
       <SelectFilter label={t("chargeType")} value={chargeFilter} onChange={setChargeFilter} options={[

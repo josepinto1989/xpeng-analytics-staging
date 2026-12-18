@@ -1,6 +1,6 @@
 import { assessBatteryHealth } from "./battery-health.js";
 import { DAY_MS, dashboardPeriod, inDateRange, previousPeriod, consumptionForDays, estimatedRangeFor, efficiencyForCharges, hasValue, records, shiftDay, total } from "./dashboard-metrics.js";
-import { chargeCostFromMaps } from "./ownership-metadata.js";
+export { chargingCosts } from "./charging-costs.js";
 import { buildParkingInvestigation } from "./parking-investigator.js";
 
 export function periodRows(rows, range, field = "date") {
@@ -56,28 +56,6 @@ export function simpleDistanceSeries(daily, range, expanded = false, stationaryD
 export function observedEnergy(rows, field) {
   const measured = rows.filter(row => hasValue(row[field]));
   return { energyKwh: measured.length ? total(measured, field) : null, count: measured.length };
-}
-
-export function chargingCosts(charges, ownership) {
-  const costs = new Map();
-  const totals = new Map();
-  let priced = 0;
-  let deliveredKwh = 0;
-  for (const charge of charges) {
-    const detail = chargeCostFromMaps(charge, ownership);
-    if (!hasValue(detail.cost)) continue;
-    const currency = detail.tariff?.currency || "";
-    costs.set(charge.chargeId, { amount: detail.cost, currency });
-    if (!currency) continue;
-    priced++;
-    if (hasValue(charge.batteryEnergyKwh)) deliveredKwh += Number(charge.batteryEnergyKwh);
-    totals.set(currency, (totals.get(currency) || 0) + detail.cost);
-  }
-  const unitRate = totals.size === 1 && deliveredKwh > 0 && priced === charges.length &&
-    charges.every((row) => hasValue(row.batteryEnergyKwh) && row.batteryEnergyKwh > 0 &&
-      (row.energyCoveragePct === undefined || row.energyCoveragePct === 100))
-    ? { currency: [...totals.keys()][0], amount: [...totals.values()][0] / deliveredKwh } : null;
-  return { costs, totals, priced, unitRate };
 }
 
 export function coveredPreviousPeriod(history, range, daily) {
