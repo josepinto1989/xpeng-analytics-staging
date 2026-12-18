@@ -1,10 +1,18 @@
-# XPENG Analytics 3.1.0-rc.1 · Your Driving Story
+# XPENG Analytics 3.1.2-beta.1 · Tarifários de carregamento
 
 [Experimentar no staging](https://josepinto1989.github.io/xpeng-analytics-staging/) · [Galeria](GALLERY.md) · [Testes e desempenho](VALIDATION.md)
 
-Este candidato parte da versão 3.0.6. Abre uma **cópia** do histórico. O Google Drive está desativado e não é necessária migração manual. A aplicação calcula as novas análises localmente. Não foram instalados serviços de análise de utilização.
+Esta beta parte da versão 3.1.1. Abre uma **cópia** do histórico. O Google Drive está desativado e não é necessária migração manual. A aplicação calcula as novas análises localmente. Não foram instalados serviços de análise de utilização.
 
-## Candidato 1
+## Testar tarifários
+
+1. Em **O meu carro → Tarifários de eletricidade**, escolhe Casa e introduz 0,20. Ao adicionar, o nome em branco assume o local. Repete para Trabalho.
+2. Escolhe um tarifário e usa **Editar tarifário** para corrigir o preço sem duplicar o registo. O preço editado também se aplica aos carregamentos anteriores que usam esse tarifário.
+3. Uma escolha explícita para um carregamento tem prioridade sobre a seleção automática. Para o mesmo local, a seleção automática usa o tarifário ativo desse local ou o último adicionado para esse local. Sem correspondência, mantém-se o tarifário ativo como alternativa.
+4. Em **Avançado → Energia → Carregamentos**, testa o custo manual de uma sessão com 8,50 ou 8.50. Um valor inválido mostra um aviso e preserva o último custo guardado.
+5. O aviso de gravação confirma a alteração no histórico aberto. Exporta uma nova cópia para conservar as alterações num ficheiro e volta a abri-la.
+
+## Candidato 1 da 3.1.0
 
 Em **Comparar com combustível**, o preço por litro atualiza a estimativa de combustível, o custo da condução elétrica e a diferença. Se a eletricidade sair mais cara, aparece o custo adicional. Quando a comparação está indisponível, o painel explica porquê.
 
