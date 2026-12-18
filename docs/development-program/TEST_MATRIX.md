@@ -131,3 +131,14 @@ Se existirem limitações, identificá-las claramente.
 ## Auditoria documental
 
 2026-12-18 · scripts/audit_public_tree.py passou em 404 ficheiros. Sem compilação ou publicação nesta preparação.
+
+## 3.1.3-A · 2026-12-18 · 8d2132d
+
+| Teste | Resultado local |
+|---|---|
+| Referência anterior | Casa ativa 8 €, Trabalho ativo 4 € no cálculo mensal e PDF. Visão geral 6 €. |
+| test-charging-costs.mjs | 6 € em ambas as seleções. Verificado texto desenhado no PDF, detalhe diário, sessões, locais, filtro, CSV, moedas, bi-horário, substituições e preços incompletos. |
+| Regressão | 4 testes Python, pnpm test, test:phase18 e test:phase-a passaram. PT e EN com 1850 chaves. Drive só simulado. |
+| Históricos | Criados dois ficheiros com o motor de ffd098e e duas cargas sintéticas de 20 kWh cada. Abrir, mudar Casa para 5 € manuais, exportar, reabrir. Total 7 €. Metadados, sessões e dias preservados. |
+| Navegadores | Chromium e Firefox em EN imperial e WebKit em PT métrico. Avançado, resumo mensal, relatório, preço por teclado, 0,25 → 10 €, inválido bloqueado, zero, reposição, largura de 390 px e PDF. Simples em Chromium PT e EN. Apenas emulação móvel. |
+| Build | Compilação staging e prepare-staging passaram. Sem OAuth no pacote, recursos locais. Chaves observadas com prefixo staging. |

@@ -1,6 +1,6 @@
 # XPENG Analytics · Sequência e critérios de aceitação
 
-Todas as fases estão pendentes. Cada linha depende da aprovação do incremento anterior. Para concluir, cumprir também a matriz de testes aplicável, validar no staging e registar a decisão do proprietário.
+3.1.3-A implementada em 3.1.3-beta.1, pendente de aprovação. B a E e versões seguintes por iniciar. Cada linha depende da aprovação do incremento anterior. Para concluir, cumprir também a matriz de testes aplicável, validar no staging e registar a decisão do proprietário.
 
 | Versão | Base técnica | Evidência necessária |
 |---|---|---|
